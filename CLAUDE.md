@@ -53,9 +53,11 @@ Tác giả / chủ dự án: **Nguyễn Công Trung** — Congtrung127@gmail.com
 - Dữ liệu thật của chủ dự án (file công nợ, danh sách nhóm) chỉ để trong scratchpad, **không commit**.
 
 ## Trạng thái hiện tại và việc còn treo (cập nhật mỗi lần phát hành)
-- **Bản mới nhất: v1.11** (06/11/2026), đã phát hành và kiểm tra chữ ký + SHA-256. Nội dung chính: gửi công nợ theo file kế toán, ghép theo Số Dropbox, chặn nhóm "Xử lý", mẫu "AONE – Công nợ", DS cần xử lý, mẫu riêng từng khách (PRO), thư mục cài mới (`he_thong/`).
+- **Bản mới nhất: v1.12** (08/12/2026): nút "Đặt lại: Chưa gửi ▾" cho nhiều khách (dòng chọn bằng Ctrl/Shift, khách đang tích, toàn bộ tháng); gửi kèm ảnh .jpg/.png (dạng ảnh xem trực tiếp, `zalo_web.send_image`, không có ô ảnh thì gửi dạng file) và nhiều PDF/ảnh theo mã (`mã`, `mã_…`, `mã - …`, cả với Cột file PDF riêng).
+- v1.11 (06/11/2026): gửi công nợ theo file kế toán, ghép theo Số Dropbox, chặn nhóm "Xử lý", mẫu "AONE – Công nợ", DS cần xử lý, mẫu riêng từng khách (PRO), thư mục cài mới (`he_thong/`).
+- **Chưa thử trên Zalo thật**: gửi ảnh v1.12 (ô chọn ảnh của Zalo thật có thể khác bản giả lập; nếu Zalo cần Enter sau khi chọn ảnh thì đặt `image_needs_enter` trong config.json).
 - **Khóa bí mật và dữ liệu thật KHÔNG còn trong phiên mới**: khi phát hành cần xin chủ dự án tải lại `khoa_bi_mat.pem`. Muốn thử với dữ liệu thật thì xin lại file công nợ và danh sách nhóm Zalo.
-- **Chưa thử trên Zalo thật / Windows thật**: các bản v1.7 → v1.11 (gửi vào nhóm thật, cửa sổ cài có màu, biểu tượng Desktop với cấu trúc mới).
+- **Chưa thử trên Zalo thật / Windows thật**: các bản v1.7 → v1.12 (gửi vào nhóm thật, cửa sổ cài có màu, biểu tượng Desktop với cấu trúc mới).
 - **Chủ dự án chưa báo kết quả** lần cập nhật tự động thật đầu tiên (v1.10.1 → v1.11 bằng nút "Cập nhật ngay").
 - **Dữ liệu cần kế toán bổ sung** (theo file công nợ 05/11/2026): 25 khách thiếu Số Dropbox (#N/A), 6 khách không có nhóm mang số đó, khách 155 (Bảo Tín) có thể ghi sai mã.
 - **Quyết định đã chốt**: không sửa lỗi thư mục có dấu (chỉ nhắc); không bắt xác nhận lại toàn bộ ghép nhóm lần đầu; gợi ý "tên công ty khác nhiều" chỉ để nhắc, không chặn gửi; máy cập nhật từ bản cũ giữ cách mở cũ (không ép cài lại).

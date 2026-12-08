@@ -1,0 +1,13 @@
+{
+ "data": {
+  "version": "1.12",
+  "file": "ZaloSender_v1.12.zip",
+  "size": 479842,
+  "sha256": "a4178ba7332ac9ee5ffdf39344c35cd253718dca923fa658fe95380c0389b585",
+  "url": "https://github.com/NCTNCHQ/ZaloSender/releases/download/v1.12/ZaloSender_v1.12.zip",
+  "notes": "• Nút \"Đặt lại: Chưa gửi\" đặt lại được nhiều khách cùng lúc: các dòng đang chọn (giữ Ctrl / Shift), các khách đang tích, hoặc toàn bộ khách đã gửi trong tháng.\n• Gửi kèm ảnh (.jpg, .png) cùng PDF. Ảnh gửi dạng ảnh xem trực tiếp.\n• Một khách nhiều file: đặt tên theo mã thêm \"_2\", \"_3\"… hoặc \" - phụ lục\", ví dụ 4601667589-829_2.pdf, 4601667589-829.jpg.",
+  "required": false,
+  "date": "08/12/2026"
+ },
+ "sig": "+vIW+OObfLbEaAv3SHZ6dunX512ftygR05OL3SZLbAVQjdV2cmPkBriCpCyunc2KQYLUTrA6Aftm1VFDNjhCDA=="
+}
