@@ -606,6 +606,31 @@ class ZaloWebSender:
         size_mb = os.path.getsize(path) / 1_000_000
         page.wait_for_timeout(int(min(90, 3 + 1.5 * size_mb) * 1000))
 
+    def _image_input(self):
+        """v1.12: ô chọn file ẩn dành cho ẢNH (accept='image/...') -> Zalo gửi dạng ảnh xem trực tiếp."""
+        inputs = self.page.locator("input[type=file]")
+        for i in range(inputs.count()):
+            inp = inputs.nth(i)
+            accept = (inp.get_attribute("accept") or "").lower()
+            if "image" in accept and "pdf" not in accept and "application" not in accept and "*/*" not in accept:
+                return inp
+        return None
+
+    def send_image(self, path: str):
+        """v1.12: gửi ảnh dạng ảnh xem trực tiếp. Không thấy ô chọn ảnh thì gửi dạng file (vẫn đến đúng người)."""
+        inp = self._image_input()
+        if inp is None:
+            self.log(f"Không thấy nút gửi ảnh trên Zalo -> gửi {os.path.basename(path)} dạng file.")
+            return self.send_file(path)
+        page = self.page
+        inp.evaluate("el => { try { el.value = ''; } catch (e) {} }")
+        inp.set_input_files(path)
+        if self.sel.get("image_needs_enter", self.sel.get("file_needs_enter")):
+            page.wait_for_timeout(1000)
+            page.keyboard.press("Enter")
+        size_mb = os.path.getsize(path) / 1_000_000
+        page.wait_for_timeout(int(min(60, 3 + 1.5 * size_mb) * 1000))
+
     # ---------- lấy danh sách nhóm ----------
     def fetch_groups(self, should_stop=lambda: False):
         page = self.page

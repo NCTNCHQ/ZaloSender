@@ -306,25 +306,55 @@ def norm_name(s: str) -> str:
     return " ".join(unicodedata.normalize("NFC", str(s)).split()).casefold()
 
 
-def resolve_pdfs(value: str, folder: str):
+# v1.12: gửi kèm cả ảnh (gửi dạng ảnh xem trực tiếp trên Zalo)
+PDF_EXTS = (".pdf",)
+IMAGE_EXTS = (".jpg", ".jpeg", ".png")
+ATTACH_EXTS = PDF_EXTS + IMAGE_EXTS
+
+
+def is_image(path: str) -> bool:
+    return os.path.splitext(str(path))[1].lower() in IMAGE_EXTS
+
+
+def _stem_matches(stem: str, key: str) -> bool:
+    """'4601667589-829_2' khớp khóa '4601667589-829' nhưng '4601667589-8290' thì KHÔNG."""
+    return stem == key or stem.startswith(key + "_") or stem.startswith(key + " - ")
+
+
+def sort_attachments(paths):
+    """PDF trước, ảnh sau; trong mỗi loại xếp theo tên file."""
+    uniq = {}
+    for p in paths:  # Windows không phân biệt hoa thường: 'A.PDF' và 'a.pdf' là cùng một file
+        uniq.setdefault(os.path.normcase(os.path.abspath(p)), p)
+    return sorted(uniq.values(), key=lambda p: (is_image(p), os.path.basename(p).casefold()))
+
+
+def resolve_pdfs(value: str, folder: str, index: dict = None):
     """Ô 'File PDF' có thể ghi nhiều file, cách nhau bởi dấu ;
+    v1.12: tên không có đuôi thì lấy MỌI file PDF / ảnh trùng tên hoặc tên + '_...' / ' - ...'
+    (vd '4601667589-829' -> 4601667589-829.pdf, 4601667589-829_2.pdf, 4601667589-829.jpg).
     Trả về (danh_sách_đường_dẫn_tìm_thấy, danh_sách_tên_thiếu)."""
     found, missing = [], []
+    if index is None:
+        index = index_pdf_folder(folder)
     for part in re.split(r"[;\n]", str(value or "")):
         name = part.strip().strip('"')
         if not name:
             continue
-        candidates = [name] if os.path.isabs(name) else []
-        if folder:
-            candidates.append(os.path.join(folder, name))
-            if not name.lower().endswith(".pdf"):
-                candidates.append(os.path.join(folder, name + ".pdf"))
-        hit = next((c for c in candidates if os.path.isfile(c)), None)
-        if hit:
-            found.append(os.path.abspath(hit))
+        has_ext = os.path.splitext(name)[1].lower() in ATTACH_EXTS
+        if has_ext or os.path.isabs(name):  # ghi rõ tên file -> đúng file đó
+            candidates = [name] if os.path.isabs(name) else []
+            if folder:
+                candidates.append(os.path.join(folder, name))
+            hits = [os.path.abspath(c) for c in candidates if os.path.isfile(c)][:1]
+        else:  # chỉ ghi mã -> mọi PDF / ảnh trong thư mục trùng mã (danh sách thư mục: mỗi file đúng 1 lần)
+            k = file_key(name)
+            hits = [os.path.abspath(path) for path, stem in index.items() if _stem_matches(stem, k)]
+        if hits:
+            found += hits
         else:
             missing.append(name)
-    return found, missing
+    return sort_attachments(found), missing
 
 
 # ================== v1.3 ==================
@@ -369,12 +399,12 @@ def file_key(name: str) -> str:
 
 
 def index_pdf_folder(folder: str) -> dict:
-    """{đường_dẫn: khóa_tên_file (không đuôi)} cho mọi file .pdf trong thư mục (không tính thư mục con)."""
+    """{đường_dẫn: khóa_tên_file (không đuôi)} cho mọi file PDF / ảnh trong thư mục (không tính thư mục con)."""
     res = {}
     if folder and os.path.isdir(folder):
         for f in sorted(os.listdir(folder)):
             p = os.path.join(folder, f)
-            if f.lower().endswith(".pdf") and os.path.isfile(p):
+            if os.path.splitext(f)[1].lower() in ATTACH_EXTS and os.path.isfile(p):
                 res[p] = norm_name(os.path.splitext(f)[0])
     return res
 
@@ -386,10 +416,10 @@ def match_pdfs(keys, index: dict) -> list:
     found = []
     for path, stem in index.items():
         for k in keys:
-            if stem == k or stem.startswith(k + "_") or stem.startswith(k + " - "):
+            if _stem_matches(stem, k):
                 found.append(path)
                 break
-    return found
+    return sort_attachments(found)
 
 
 def previous_month(today=None) -> str:
@@ -525,11 +555,20 @@ class MessageBuffer:
             self.save()
 
     def reset(self, key):
+        self.reset_many([key])
+
+    def reset_many(self, keys):
+        """v1.12: đặt lại nhiều người nhận về 'Chưa gửi' (lưu file một lần). Trả về số đã đặt lại."""
+        n = 0
         with self.lock:
-            it = self.items.get(key)
-            if it:
-                it.update(status=STATUS_PENDING, sent_at="", last_error="", excel_changed=False)
+            for key in keys:
+                it = self.items.get(key)
+                if it:
+                    it.update(status=STATUS_PENDING, sent_at="", last_error="", excel_changed=False)
+                    n += 1
+            if n:
                 self.save()
+        return n
 
     def status_text(self, key):
         it = self.get(key)
@@ -900,7 +939,7 @@ def pdf_by_code(code_parsed, index):
     """File PDF có mã Dropbox (ở đầu tên file) TRÙNG HẲN với mã của khách."""
     if not code_parsed:
         return []
-    return [path for path in index if parse_code(os.path.basename(path)) == code_parsed]
+    return sort_attachments(path for path in index if parse_code(os.path.basename(path)) == code_parsed)
 
 
 # ---- v1.11: chọn PDF bằng tay (nhớ theo Mã khách hàng) ----

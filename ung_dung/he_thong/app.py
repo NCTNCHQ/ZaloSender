@@ -146,6 +146,11 @@ def setup_style(root):
     return st
 
 
+# v1.12: gửi kèm PDF và ảnh (ảnh gửi dạng ảnh xem trực tiếp)
+ATTACH_FILETYPES = [("PDF và ảnh", "*.pdf *.jpg *.jpeg *.png"), ("PDF", "*.pdf"), ("Ảnh", "*.jpg *.jpeg *.png"),
+                    ("Tất cả", "*.*")]
+
+
 def build_plans(targets, tpl, month, folder, shared_pdfs, has_pdf_col, groups, check_groups, only=None,
                 den_ngay="", internal_kw=("xu ly",)):
     """Tính trước cho từng người nhận: nội dung, PDF, kiểm tra nhóm Zalo, lỗi.
@@ -154,7 +159,8 @@ def build_plans(targets, tpl, month, folder, shared_pdfs, has_pdf_col, groups, c
     extra = {MONTH_FIELD: (month or "").strip(), DATE_FIELD: (den_ngay or "").strip()}
     folder = (folder or "").strip()
     auto_pdf = bool(folder) and not has_pdf_col
-    index = core.index_pdf_folder(folder) if auto_pdf else {}
+    findex = core.index_pdf_folder(folder) if folder else {}  # v1.12: PDF + ảnh
+    index = findex if auto_pdf else {}
     missing_shared = [p for p in shared_pdfs if not os.path.isfile(p)]
     group_names = [core.norm_name(g["name"]) for g in groups]
     check_groups = check_groups and bool(group_names)
@@ -246,7 +252,7 @@ def build_plans(targets, tpl, month, folder, shared_pdfs, has_pdf_col, groups, c
                 errors.append("Thiếu dữ liệu: " + ", ".join(empty))
         own = []
         if has_pdf_col and t["own_pdf"]:
-            own, missing = core.resolve_pdfs(t["own_pdf"], folder)
+            own, missing = core.resolve_pdfs(t["own_pdf"], folder, findex)
             if missing:
                 errors.append("Thiếu file PDF: " + ", ".join(missing))
         elif auto_pdf and t["kind"] == "Khách hàng":  # nhóm/bạn bè tích trực tiếp: chỉ nhận PDF chung
@@ -285,8 +291,9 @@ def show_preview(widget, template, row):
 class CheckTable(ttk.Frame):
     """Bảng có cột tích chọn ☐/☑, ô lọc, nút chọn tất cả / bỏ chọn."""
 
-    def __init__(self, master, on_change, on_select=None):
+    def __init__(self, master, on_change, on_select=None, multi=False):
         super().__init__(master)
+        self.multi = multi  # v1.12: giữ Ctrl / Shift để chọn nhiều dòng (đặt lại nhiều khách)
         self.on_change = on_change
         self.on_select = on_select
         self.columns, self.rows, self.checked = [], [], set()
@@ -305,7 +312,7 @@ class CheckTable(ttk.Frame):
 
         box = ttk.Frame(self)
         box.pack(fill="both", expand=True)
-        self.tree = ttk.Treeview(box, show="headings", selectmode="browse")
+        self.tree = ttk.Treeview(box, show="headings", selectmode="extended" if multi else "browse")
         ysb = ttk.Scrollbar(box, orient="vertical", command=self.tree.yview)
         xsb = ttk.Scrollbar(box, orient="horizontal", command=self.tree.xview)
         self.tree.configure(yscrollcommand=ysb.set, xscrollcommand=xsb.set)
@@ -332,8 +339,9 @@ class CheckTable(ttk.Frame):
                 self.tree.heading(c, text=c)
                 self.tree.column(c, width=(widths or {}).get(c, 160), anchor="w")
         self.refresh()
-        if sel and self.tree.exists(sel[0]):
-            self.tree.selection_set(sel[0])
+        sel = [i for i in sel if self.tree.exists(i)]
+        if sel:
+            self.tree.selection_set(sel)
 
     def refresh(self):
         self.tree.delete(*self.tree.get_children())
@@ -373,6 +381,8 @@ class CheckTable(ttk.Frame):
         if self.tree.identify_column(event.x) == "#1" or not self.on_select:
             self.toggle(iid)
         if self.on_select:
+            if self.multi and event.state & 0x0005 and self.tree.identify_column(event.x) != "#1":
+                return None  # Ctrl / Shift + bấm: để Treeview tự chọn thêm dòng
             self.tree.selection_set(iid)
             self.on_select(int(iid))
             return "break" if self.tree.identify_column(event.x) == "#1" else None
@@ -902,13 +912,13 @@ class App(tk.Tk):
                         command=lambda: self.cust_table.refresh()).pack(side="left", padx=(4, 10))
         ttk.Button(cfg2, text="📤 DS cần xử lý", command=self.export_issues).pack(side="right")
         self.phone_warn = ttk.Label(tab1, text="", foreground="#c0392b", font=("", 9, "bold"))
-        self.hint1 = ttk.Label(tab1, text="Bấm ô ☐ để tích / bỏ tích. Bấm vào tên khách để xem trước tin nhắn. "
+        self.hint1 = ttk.Label(tab1, text="Bấm ô ☐ để tích / bỏ tích. Bấm vào tên khách để xem trước tin nhắn (giữ Ctrl / Shift để chọn nhiều dòng). "
                             "Có cột Số Dropbox thì ghép nhóm Zalo theo mã; nhóm có chữ 'Xử lý' là nội bộ, không gửi.",
                                foreground="gray")
         self.hint1.pack(anchor="w")
         pane = ttk.PanedWindow(tab1, orient="vertical")
         pane.pack(fill="both", expand=True, pady=(6, 0))
-        self.cust_table = CheckTable(pane, self.update_count, on_select=self.preview_row)
+        self.cust_table = CheckTable(pane, self.update_count, on_select=self.preview_row, multi=True)
         self.cust_table.tree.bind("<Button-3>", self.cust_menu)  # v1.11: chọn mẫu tin riêng cho khách
         pane.add(self.cust_table, weight=3)
         pvf = ttk.Frame(pane)
@@ -916,7 +926,8 @@ class App(tk.Tk):
         pvh = ttk.Frame(pvf)
         pvh.pack(fill="x", pady=(4, 2))
         ttk.Label(pvh, text="Xem trước tin nhắn:", font=("", 10, "bold")).pack(side="left")
-        ttk.Button(pvh, text="↺ Đặt lại: Chưa gửi", command=self.reset_selected).pack(side="right")
+        self.reset_btn = ttk.Button(pvh, text="↺ Đặt lại: Chưa gửi ▾", command=self.reset_menu)
+        self.reset_btn.pack(side="right")
         self.preview_info = ttk.Label(pvh, text="(bấm vào tên một khách hàng trong bảng)", foreground="gray")
         self.preview_info.pack(side="left", padx=8)
         self.preview_text = tk.Text(pvf, height=12, wrap="word", font=("", 10), background="#f7f7f7",
@@ -990,10 +1001,13 @@ class App(tk.Tk):
         iid = self.cust_table.tree.identify_row(event.y)
         if not iid or int(iid) >= len(self.step1_plans):
             return
-        self.cust_table.tree.selection_set(iid)
+        if iid not in self.cust_table.tree.selection():
+            self.cust_table.tree.selection_set(iid)
         self.preview_row(int(iid))
         t = self.step1_plans[int(iid)]["t"]
         m = tk.Menu(self, tearoff=0)
+        self._add_reset_items(m)  # v1.12
+        m.add_separator()
         if not lic.is_pro():
             m.add_command(label="🔒 Chọn mẫu tin riêng cho khách này  (PRO)", command=lambda: UpgradeWindow(self))
         elif not t.get("cust_key"):
@@ -1123,22 +1137,64 @@ class App(tk.Tk):
             self.buffer = core.MessageBuffer(m)
         return self.buffer
 
+    # ---- v1.12: Đặt lại "Chưa gửi" cho nhiều khách ----
+    def _add_reset_items(self, m):
+        n_sel = len(self.cust_table.tree.selection())
+        n_chk = len(self.cust_table.checked)
+        m.add_command(label=f"↺ Đặt lại các dòng đang chọn trong bảng ({n_sel})",
+                      command=lambda: self.reset_customers("sel"))
+        m.add_command(label=f"↺ Đặt lại các khách đang tích ☑ ({n_chk})",
+                      command=lambda: self.reset_customers("chk"))
+        m.add_command(label=f"↺ Đặt lại TOÀN BỘ khách đã gửi (tháng {self.month.get().strip()})",
+                      command=lambda: self.reset_customers("all"))
+
+    def reset_menu(self):
+        m = tk.Menu(self, tearoff=0)
+        self._add_reset_items(m)
+        b = self.reset_btn
+        m.tk_popup(b.winfo_rootx(), b.winfo_rooty() + b.winfo_height())
+
     def reset_selected(self):
-        sel = self.cust_table.tree.selection()
-        if not sel or int(sel[0]) >= len(self.step1_plans):
-            messagebox.showinfo("Chưa chọn", "Bấm vào tên một khách hàng trong bảng trước.")
-            return
-        p = self.step1_plans[int(sel[0])]
+        self.reset_customers("sel")
+
+    def reset_customers(self, mode):
+        """mode: 'sel' = dòng đang chọn (Ctrl/Shift), 'chk' = khách đang tích, 'all' = mọi khách đã gửi trong tháng."""
+        plans = self.step1_plans
+        if mode == "sel":
+            idx = [int(i) for i in self.cust_table.tree.selection()]
+            if not idx:
+                messagebox.showinfo("Chưa chọn", "Bấm vào tên khách trong bảng trước "
+                                                 "(giữ Ctrl hoặc Shift để chọn nhiều dòng).")
+                return
+        elif mode == "chk":
+            idx = sorted(self.cust_table.checked)
+            if not idx:
+                messagebox.showinfo("Chưa tích", "Chưa tích khách nào ở cột 'Chọn'.")
+                return
+        else:
+            idx = range(len(plans))
         buf = self.get_buffer()
-        key = buf.key_of(p["t"])
-        it = buf.get(key) or {}
-        if it.get("status") != core.STATUS_SENT:
-            messagebox.showinfo("Chưa gửi", "Khách này đang ở trạng thái Chưa gửi.")
+        keys, names = [], []
+        for i in idx:
+            if i >= len(plans):
+                continue
+            key = buf.key_of(plans[i]["t"])
+            it = buf.get(key) or {}
+            if it.get("status") == core.STATUS_SENT and key not in keys:
+                keys.append(key)
+                names.append(it.get("name") or plans[i]["t"].get("label") or key)
+        if not keys:
+            messagebox.showinfo("Không có khách đã gửi", "Các khách này đang ở trạng thái Chưa gửi.")
             return
-        if messagebox.askyesno("Đặt lại", f"Đặt '{it.get('name')}' về 'Chưa gửi'?\n"
-                               f"Lần gửi tới, khách này sẽ được GỬI LẠI tin nhắn và PDF."):
-            buf.reset(key)
-            self.refresh_info()
+        shown = "\n".join("  • " + n for n in names[:10]) + (f"\n  … và {len(names) - 10} khách khác"
+                                                             if len(names) > 10 else "")
+        if not messagebox.askyesno("Đặt lại: Chưa gửi",
+                                   f"Đặt {len(keys)} khách về 'Chưa gửi' (tháng {self.month.get().strip()})?\n\n"
+                                   f"{shown}\n\nLần gửi tới, {len(keys)} khách này sẽ được GỬI LẠI tin nhắn và file.",
+                                   icon="warning"):
+            return
+        buf.reset_many(keys)
+        self.refresh_info()
 
     def current_template(self):
         return core.load_settings().get("template") or DEFAULT_TEMPLATE
@@ -1236,9 +1292,9 @@ class App(tk.Tk):
                                 (("⚠ " + p["warn"]) if p["warn"] else "✅ Sẵn sàng"),
                                 buf.status_text(buf.key_of(p["t"]))]
                         + ([p["t"].get("tpl_name") or "(mẫu chung)"] if lic.is_pro() else []))
-        extra = ["📎 File PDF", "Nhóm Zalo", "Kiểm tra", "Gửi"] + (["Mẫu tin"] if lic.is_pro() else [])
+        extra = ["📎 File PDF / ảnh", "Nhóm Zalo", "Kiểm tra", "Gửi"] + (["Mẫu tin"] if lic.is_pro() else [])
         widths = {c: 190 for c in cols}
-        widths.update({"📎 File PDF": 190, "Nhóm Zalo": 200, "Kiểm tra": 220, "Gửi": 200, "Mẫu tin": 130})
+        widths.update({"📎 File PDF / ảnh": 190, "Nhóm Zalo": 200, "Kiểm tra": 220, "Gửi": 200, "Mẫu tin": 130})
         if self.col("code"):
             widths.update({self.col("key"): 110, self.col("code"): 90, self.col("amount"): 110})
         self.cust_table.set_data(cols + extra, rows, keep_checked=keep_checked, widths=widths)
@@ -1660,8 +1716,8 @@ class ComposeWindow(tk.Toplevel):
             self.dirty_label.config(text="✱ có sửa đổi chưa lưu" if self.is_dirty() else "")
 
     def add_pdf(self):
-        for p in filedialog.askopenfilenames(parent=self, title="Chọn file PDF",
-                                             filetypes=[("PDF", "*.pdf"), ("Tất cả", "*.*")]):
+        for p in filedialog.askopenfilenames(parent=self, title="Chọn file PDF / ảnh",
+                                             filetypes=ATTACH_FILETYPES):
             if p not in self.shared_pdfs:
                 self.shared_pdfs.append(p)
                 self.pdf_list.insert("end", p)
@@ -1797,7 +1853,10 @@ class ComposeWindow(tk.Toplevel):
                                 status = "ĐÃ GỬI"
                                 for path in p["files"]:
                                     try:
-                                        sender.send_file(path)
+                                        if core.is_image(path):  # v1.12: ảnh gửi dạng ảnh xem trực tiếp
+                                            sender.send_image(path)
+                                        else:
+                                            sender.send_file(path)
                                         sent_files.append(os.path.basename(path))
                                     except Exception as e:
                                         status = "GỬI THIẾU PDF"
@@ -1814,9 +1873,9 @@ class ComposeWindow(tk.Toplevel):
                             self.app.buffer.mark_error(p["key"], note)
                     if status in ("ĐÃ GỬI", "CHẠY THỬ OK"):
                         ok += 1
-                        extra = f" + {len(sent_files)} PDF" if sent_files else ""
+                        extra = f" + {len(sent_files)} file" if sent_files else ""
                         if dry and p["files"]:
-                            extra = f" ({len(p['files'])} PDF sẵn sàng)"
+                            extra = f" ({len(p['files'])} file sẵn sàng)"
                         self.log(f"✅ {i}. [{t['kind']}] {who}: {status}{extra}")
                     else:
                         fail += 1
@@ -1894,7 +1953,7 @@ class GroupMatchWindow(tk.Toplevel):
         cols = ("excel", "zalo", "status", "pdf")
         self.tree = ttk.Treeview(box, columns=cols, show="headings", selectmode="browse")
         for c, t, w in (("excel", "Khách trong Excel", 300), ("zalo", "Nhóm / bạn bè Zalo", 300),
-                        ("status", "Trạng thái", 300), ("pdf", "📎 File PDF", 230)):
+                        ("status", "Trạng thái", 300), ("pdf", "📎 File PDF / ảnh", 230)):
             self.tree.heading(c, text=t)
             self.tree.column(c, width=w, anchor="w")
         self.tree.tag_configure("ok", foreground="#1e8449")
@@ -2048,8 +2107,8 @@ class GroupMatchWindow(tk.Toplevel):
         if not folder:
             messagebox.showinfo("Chưa có thư mục PDF", "Hãy bấm 'Chọn thư mục PDF' ở Bước 1 trước.", parent=self)
             return
-        files = filedialog.askopenfilenames(parent=self, title=f"Chọn file PDF cho {self.show_name(t)}",
-                                            initialdir=folder, filetypes=[("PDF", "*.pdf")])
+        files = filedialog.askopenfilenames(parent=self, title=f"Chọn file PDF / ảnh cho {self.show_name(t)}",
+                                            initialdir=folder, filetypes=ATTACH_FILETYPES[:-1])
         if not files:
             return
         if any(os.path.normcase(os.path.dirname(os.path.abspath(f))) != os.path.normcase(os.path.abspath(folder))

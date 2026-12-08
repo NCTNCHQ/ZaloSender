@@ -53,6 +53,7 @@ Bấm **chuột phải** vào bảng, hoặc bấm nút **"☰ Sắp xếp / L�
 - **File Excel** có 2 cột: `Tên khách hàng` (trùng **đúng** tên nhóm Zalo) và `Số tiền` (gõ số thường, ví dụ `5000000`).
 - **Một thư mục PDF**, mỗi khách một file đặt **tên giống tên khách hàng**, ví dụ `Nhóm F4.pdf`.
   - Một khách nhiều file: `Nhóm F4_HD01.pdf`, `Nhóm F4 - Phụ lục.pdf`.
+  - Gửi kèm ảnh (v1.12): đặt tên ảnh giống cách đặt tên PDF, ví dụ `Nhóm F4.jpg`, `Nhóm F4_QR.png`. Ảnh gửi dạng ảnh xem trực tiếp, sau các file PDF.
   - Tên có ký tự `/ \ : * ? " < > |` thì thay bằng `_`. Ví dụ "Cửa hàng A/B" thành `Cửa hàng A_B.pdf`.
 
 **Lần đầu (thiết lập một lần):**
@@ -98,7 +99,7 @@ Bấm **chuột phải** vào bảng, hoặc bấm nút **"☰ Sắp xếp / L�
 5. Bấm **"🚀 Bắt đầu gửi"**. Mỗi khách nhận **tin nhắn trước, PDF sau**.
    - Ứng dụng **dán** tin nhắn vào Zalo và **đối chiếu từng dòng** trước khi gửi. Thiếu dòng thì không gửi.
    - Cột **"Gửi"** ở Bước 1 ghi **✅ Đã gửi + giờ gửi**. Bấm gửi lại thì những khách đã gửi **tự bỏ qua**, không gửi trùng.
-   - Muốn gửi lại cho một khách: bấm vào tên khách, rồi bấm **"↺ Đặt lại: Chưa gửi"**.
+   - Muốn gửi lại: bấm **"↺ Đặt lại: Chưa gửi ▾"** rồi chọn: **các dòng đang chọn** (giữ Ctrl / Shift để chọn nhiều dòng), **các khách đang tích ☑**, hoặc **toàn bộ khách đã gửi** trong tháng.
    - Trong lúc gửi, nội dung bạn đã sao chép (Ctrl+C) trước đó sẽ bị thay.
 6. Xem kết quả: ℹ Giới thiệu → 📂 Mở thư mục dữ liệu → `ket_qua\`.
 
@@ -127,7 +128,7 @@ Có 2 thẻ. Bạn chọn người nhận ở một thẻ hoặc cả hai.
 | Cột SĐT | Số điện thoại. Viết kiểu nào cũng được: `0912…`, `+84 912…`, `912…` |
 | Cột tên khách | Tên hiển thị trong nhật ký và báo cáo |
 | Cột tên Zalo / tên nhóm | Dùng cho dòng **không có SĐT**: ứng dụng tìm theo tên này, và tên phải **trùng khớp hoàn toàn** |
-| Cột file PDF riêng | Tên file PDF riêng của khách, ví dụ `HD001.pdf`. Nhiều file thì cách nhau bằng `;` |
+| Cột file PDF riêng | Tên file PDF riêng của khách, ví dụ `HD001.pdf`. Nhiều file thì cách nhau bằng `;`. Ghi tên **không có đuôi** (ví dụ `HD001`) thì gửi mọi file PDF / ảnh `HD001.pdf`, `HD001_2.pdf`, `HD001.jpg`… |
 
 - Bấm vào từng dòng để tích ☑. Có ô **Lọc** và nút **Chọn tất cả**.
 
@@ -202,6 +203,7 @@ Các khóa có thể sửa:
 - `attach_button`: nút đính kèm (danh sách)
 - `attach_menu_text`: chữ của mục chọn file trong menu đính kèm
 - `file_needs_enter`: đặt `true` nếu sau khi chọn file phải nhấn Enter mới gửi
+- `image_needs_enter`: như trên nhưng cho ảnh (mặc định giống `file_needs_enter`)
 - `contacts_tab`: nút Danh bạ (danh sách)
 - `group_list_text`: chữ của mục danh sách nhóm
 - `group_member_regex`: mẫu nhận diện dòng "số thành viên"

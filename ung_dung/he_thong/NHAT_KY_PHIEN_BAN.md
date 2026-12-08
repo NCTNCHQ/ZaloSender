@@ -6,6 +6,20 @@ Từ v1.9, ứng dụng có **2 bản**:
 
 Mỗi thay đổi được ghi rõ thuộc **[Cả 2 bản]**, **[Standard]** hay **[PRO]**.
 
+## v1.12 — 08/12/2026
+**[Cả 2 bản] Đặt lại "Chưa gửi" cho nhiều khách cùng lúc**
+- Nút **"↺ Đặt lại: Chưa gửi ▾"** (hoặc bấm chuột phải vào bảng) có 3 lựa chọn:
+  - **Các dòng đang chọn trong bảng**: giữ **Ctrl** để chọn từng dòng, giữ **Shift** để chọn liền một đoạn.
+  - **Các khách đang tích ☑** ở cột "Chọn".
+  - **Toàn bộ khách đã gửi** trong tháng đang chọn.
+- Trước khi đặt lại, ứng dụng hỏi xác nhận, ghi rõ số khách và tên khách. Nút chỉ đổi trạng thái, không tự gửi.
+
+**[Cả 2 bản] Gửi kèm ảnh và nhiều file PDF**
+- Ngoài PDF, ứng dụng nhận thêm ảnh **.jpg, .jpeg, .png**. Ảnh được gửi **dạng ảnh xem trực tiếp** trong khung chat (nếu Zalo không có nút gửi ảnh thì gửi dạng file).
+- Một khách nhiều file: đặt tên theo mã, thêm `_` hoặc ` - ` phía sau. Ví dụ với mã `4601667589-829`: `4601667589-829.pdf`, `4601667589-829_2.pdf`, `4601667589-829.jpg`, `4601667589-829 - phụ lục.png`. Áp dụng cả khi dùng **Cột file PDF riêng**.
+- Mỗi khách nhận **tin nhắn trước, PDF sau, ảnh cuối**. Cột "📎 File PDF / ảnh" liệt kê đủ các file sẽ gửi.
+- Chọn tay ở 🔗 Ghép Zalo và "PDF chung" ở Bước 2 cũng chọn được ảnh.
+
 ## v1.11 — 06/11/2026
 **[Cả 2 bản] Gửi công nợ theo file của kế toán**
 - Đọc trực tiếp file **"Tổng hợp công nợ phải thu khách hàng"**: tự bỏ các dòng tiêu đề công ty phía trên, gộp tiêu đề 2 dòng ("Dư Nợ cuối kỳ - Số tiền"), bỏ dòng "Tổng cộng", chọn được Sheet.
