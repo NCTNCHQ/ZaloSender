@@ -1,0 +1,13 @@
+{
+ "data": {
+  "version": "1.13",
+  "file": "ZaloSender_v1.13.zip",
+  "size": 460138,
+  "sha256": "bf614026aaca80de4e064e30ebe4da6eb042ceec5ee69ff4e291d91b59a248a6",
+  "url": "https://github.com/NCTNCHQ/ZaloSender/releases/download/v1.13/ZaloSender_v1.13.zip",
+  "notes": "• Giao diện mới gọn và đẹp hơn: nền sáng, mỗi màn hình chỉ một nút chính, đầy đủ chức năng như cũ.\n• Bước 1: ô File Excel / Thư mục PDF rõ ràng; \"Cột dữ liệu\" tự nhận và thu gọn; nút lọc nhanh Sẵn sàng / Cần xử lý / Đã gửi; các việc phụ trong nút \"⋯\".\n• Bước 2: soạn tin bên trái, xem trước bên phải; tùy chọn gửi thu gọn; nút đổi thành \"Chạy thử\" khi bật chạy thử.\n• Cửa sổ Ghép Zalo, Kiểm tra trước khi gửi, Nâng cấp PRO, Hỗ trợ cùng phong cách mới.\n• Các chốt an toàn khi gửi giữ nguyên.",
+  "required": false,
+  "date": "22/12/2026"
+ },
+ "sig": "L13NL13KK44DwmMCCN/h8FmmJakemuN0uSF9g4c4kNtZ+Si6t4O8Ui98jDJrckJ7Ibin+Rk2RWQkFdI+jS03Cg=="
+}
