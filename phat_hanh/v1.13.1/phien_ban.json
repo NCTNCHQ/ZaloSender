@@ -1,0 +1,13 @@
+{
+ "data": {
+  "version": "1.13.1",
+  "file": "ZaloSender_v1.13.1.zip",
+  "size": 463605,
+  "sha256": "da8eef633d57e31038280636f6724163cf57200214b53701b8b4d66d6b004c4e",
+  "url": "https://github.com/NCTNCHQ/ZaloSender/releases/download/v1.13.1/ZaloSender_v1.13.1.zip",
+  "notes": "• Sửa lỗi: bấm biểu tượng mà ứng dụng không mở, không báo gì. Nguyên nhân thường là máy thiếu thư viện (vừa cài hoặc nâng cấp Python).\n• Nay ứng dụng tự kiểm tra lúc mở. Nếu thiếu, sẽ hiện thông báo; bấm Yes để tự cài (cần Internet) rồi ứng dụng mở tiếp.",
+  "required": false,
+  "date": "22/12/2026"
+ },
+ "sig": "8ADDwPykZ6xL8pR+nkiPgQ9xagy3f7yPzSikXJ3QAGjPP/c38LA137qRt/2S49D2ZW0iwelV3/WSet4hRT/LDg=="
+}

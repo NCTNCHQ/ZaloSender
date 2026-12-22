@@ -18,8 +18,10 @@ import traceback
 from collections import Counter
 from tkinter import filedialog, messagebox, ttk
 
-import core
-import license as lic
+import kiem_tra_thu_vien  # v1.13.1: thiếu thư viện -> báo rõ và cho tự cài, trước khi import pandas...
+kiem_tra_thu_vien.ensure()
+import core  # noqa: E402
+import license as lic  # noqa: E402
 from version import APP_NAME, APP_VERSION, AUTHOR, AUTHOR_EMAIL
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))

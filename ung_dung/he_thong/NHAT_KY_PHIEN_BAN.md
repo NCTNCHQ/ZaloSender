@@ -6,6 +6,14 @@ Từ v1.9, ứng dụng có **2 bản**:
 
 Mỗi thay đổi được ghi rõ thuộc **[Cả 2 bản]**, **[Standard]** hay **[PRO]**.
 
+## v1.13.1 — 22/12/2026
+**[Cả 2 bản] Sửa lỗi: bấm biểu tượng mà ứng dụng không mở, không báo gì (máy thiếu thư viện)**
+- Nguyên nhân thường gặp: máy vừa cài thêm / nâng cấp Python, các thư viện (pandas…) nằm ở bản Python cũ.
+- Nay khi mở, ứng dụng **kiểm tra thư viện trước**. Thiếu thì hiện hộp thoại nêu rõ thiếu gì:
+  - Bấm **Yes**: **tự cài ngay** (cần Internet, khoảng 1–3 phút) rồi mở tiếp ứng dụng.
+  - Bấm **No** hoặc cài không được: hướng dẫn chạy lại file cài đặt; chi tiết lỗi lưu vào `loi.txt` trong thư mục dữ liệu.
+- Lưu ý: máy đang bị lỗi này ở bản cũ (chưa có phần kiểm tra) thì chạy lại file cài đặt (`1-CAI DAT…bat` hoặc `CAI_DAT.bat`) một lần.
+
 ## v1.13 — 22/12/2026
 **[Cả 2 bản] Giao diện mới: gọn, sáng, tối giản nút — đầy đủ chức năng như cũ**
 - Một màu nhấn duy nhất (xanh Zalo), nền sáng, thẻ trắng viền mảnh. Mỗi màn hình chỉ có **1 nút chính** màu xanh.
