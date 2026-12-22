@@ -6,6 +6,17 @@ Từ v1.9, ứng dụng có **2 bản**:
 
 Mỗi thay đổi được ghi rõ thuộc **[Cả 2 bản]**, **[Standard]** hay **[PRO]**.
 
+## v1.13.2 — 22/12/2026
+**[Cả 2 bản] Sửa lỗi: "Không kiểm tra được bản mới … CERTIFICATE_VERIFY_FAILED"**
+- Gặp trên máy Windows thiếu chứng chỉ gốc (trình duyệt vẫn vào GitHub bình thường vì dùng danh sách riêng), hoặc mạng / phần mềm kiểm soát HTTPS.
+- Khi kiểm tra và tải bản mới, ứng dụng tự thử lần lượt:
+  1. Cách mặc định.
+  2. **Nhờ Windows xác minh** (thư viện `truststore`, Windows tự tải chứng chỉ gốc còn thiếu, giống trình duyệt).
+  3. **Bộ chứng chỉ chuẩn certifi** (đi kèm Python / pip).
+  4. Cuối cùng mới bỏ qua xác minh HTTPS — vẫn **bắt buộc chữ ký số của tác giả và đúng mã SHA-256**, nên không thể bị cài bản giả.
+- Thêm `certifi` và `truststore` vào danh sách thư viện (máy cập nhật sẽ tự cài; thiếu thì ứng dụng vẫn chạy, chỉ bỏ qua bước tương ứng).
+- Lưu ý: máy đang gặp lỗi này ở bản cũ thì cài tay bản mới một lần (tải zip từ trang GitHub bằng trình duyệt, chạy `1-CAI DAT…bat`); từ v1.13.2 nút "Cập nhật ngay" tự chạy được.
+
 ## v1.13.1 — 22/12/2026
 **[Cả 2 bản] Sửa lỗi: bấm biểu tượng mà ứng dụng không mở, không báo gì (máy thiếu thư viện)**
 - Nguyên nhân thường gặp: máy vừa cài thêm / nâng cấp Python, các thư viện (pandas…) nằm ở bản Python cũ.

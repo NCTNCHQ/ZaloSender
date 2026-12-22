@@ -1,0 +1,13 @@
+{
+ "data": {
+  "version": "1.13.2",
+  "file": "ZaloSender_v1.13.2.zip",
+  "size": 465056,
+  "sha256": "a8470da60cd43a39fd513c74afebf994c41867b182763c070d87b2246142c469",
+  "url": "https://github.com/NCTNCHQ/ZaloSender/releases/download/v1.13.2/ZaloSender_v1.13.2.zip",
+  "notes": "• Sửa lỗi \"Không kiểm tra được bản mới … CERTIFICATE_VERIFY_FAILED\" trên một số máy Windows: ứng dụng tự nhờ Windows xác minh, hoặc dùng bộ chứng chỉ chuẩn, để kiểm tra và tải bản mới.\n• Bản cập nhật vẫn luôn được kiểm tra chữ ký số của tác giả và mã SHA-256 trước khi cài.",
+  "required": false,
+  "date": "22/12/2026"
+ },
+ "sig": "Io1T1JSUZyhQbfjC6SfIRcpHgiBJyddwreYPz37loCCQFEldLFZJIN6+IkqtiGw/S5PKaMzalWCn42asdDweAg=="
+}

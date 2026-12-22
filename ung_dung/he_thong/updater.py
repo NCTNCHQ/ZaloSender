@@ -5,6 +5,9 @@
 - File có CHỮ KÝ SỐ (Ed25519, cùng cặp khóa với Key PRO): chỉ bản do tác giả phát hành mới được cài.
 - File zip tải về phải đúng mã SHA-256 ghi trong phien_ban.json.
 - Việc thay file do cap_nhat.py làm SAU KHI ứng dụng đã đóng (sao lưu, thay, cài thư viện, mở lại, lỗi thì quay về).
+- v1.13.2: lỗi chứng chỉ SSL (Windows thiếu chứng chỉ gốc, mạng / phần mềm kiểm soát HTTPS) -> tự thử lần lượt:
+  mặc định -> xác minh bằng Windows (truststore) -> bộ chứng chỉ certifi -> không xác minh HTTPS.
+  Cách cuối vẫn AN TOÀN vì nội dung luôn phải có chữ ký số của tác giả và đúng mã SHA-256.
 """
 import base64
 import hashlib
@@ -12,6 +15,7 @@ import json
 import os
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -26,6 +30,59 @@ MANIFEST_URL = f"https://github.com/{REPO}/releases/latest/download/phien_ban.js
 RELEASES_PAGE = f"https://github.com/{REPO}/releases"
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 UA = {"User-Agent": "ZaloSender-Updater"}
+LAST_MODE = ""  # cách kết nối đã dùng được lần gần nhất (để ghi nhật ký / báo lỗi)
+
+
+def _ssl_contexts():
+    """Các cách xác minh HTTPS, thử lần lượt. (tên, context) — context None = mặc định của Python."""
+    yield "mặc định", None
+    try:  # Windows tự xác minh (và tự tải chứng chỉ gốc còn thiếu), giống trình duyệt
+        import truststore
+        yield "Windows (truststore)", truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    except Exception:
+        pass
+    cafile = None
+    try:
+        import certifi
+        cafile = certifi.where()
+    except Exception:
+        try:
+            from pip._vendor import certifi as pip_certifi  # pip luôn mang sẵn certifi
+            cafile = pip_certifi.where()
+        except Exception:
+            pass
+    if cafile and os.path.isfile(cafile):
+        try:
+            yield "certifi", ssl.create_default_context(cafile=cafile)
+        except Exception:
+            pass
+    # cuối cùng: không xác minh HTTPS — vẫn an toàn nhờ chữ ký số Ed25519 + SHA-256 (kiểm ở verify_manifest/download)
+    yield "không xác minh HTTPS (vẫn kiểm chữ ký + SHA-256)", ssl._create_unverified_context()
+
+
+def _is_ssl_error(e):
+    r = getattr(e, "reason", e)
+    return isinstance(e, ssl.SSLError) or isinstance(r, ssl.SSLError) or "CERTIFICATE_VERIFY_FAILED" in str(e)
+
+
+def open_url(url, timeout):
+    """urlopen có thử lại khi lỗi chứng chỉ SSL. Lỗi mạng khác (mất mạng, 404...) -> ném ngay."""
+    global LAST_MODE
+    first_err = None
+    modes = list(_ssl_contexts())
+    if LAST_MODE:  # cách đã dùng được lần trước lên đầu
+        modes.sort(key=lambda m: m[0] != LAST_MODE)
+    for name, ctx in modes:
+        try:
+            req = urllib.request.Request(url, headers=UA)
+            r = urllib.request.urlopen(req, timeout=timeout, context=ctx)
+            LAST_MODE = name
+            return r
+        except Exception as e:
+            if not _is_ssl_error(e):
+                raise
+            first_err = first_err or e
+    raise first_err
 
 
 def vtuple(v):
@@ -62,8 +119,7 @@ def verify_manifest(manifest):
 
 
 def fetch_json(url=None, timeout=8):
-    req = urllib.request.Request(url or MANIFEST_URL, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with open_url(url or MANIFEST_URL, timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
 
@@ -80,8 +136,7 @@ def download(data, progress=lambda done, total: None, should_stop=lambda: False)
     os.makedirs(folder, exist_ok=True)
     dest = os.path.join(folder, os.path.basename(data["url"].split("?")[0]) or "cap_nhat.zip")
     h = hashlib.sha256()
-    req = urllib.request.Request(data["url"], headers=UA)
-    with urllib.request.urlopen(req, timeout=30) as r, open(dest + ".part", "wb") as f:
+    with open_url(data["url"], 30) as r, open(dest + ".part", "wb") as f:
         total = int(r.headers.get("Content-Length") or 0)
         done = 0
         while True:

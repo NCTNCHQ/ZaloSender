@@ -1,4 +1,4 @@
-# Hướng dẫn: Gửi tin nhắn Zalo tự động – v1.13.1
+# Hướng dẫn: Gửi tin nhắn Zalo tự động – v1.13.2
 
 > Bản dễ đọc có hình minh họa: mở file **`HUONG DAN SU DUNG.html`** ở thư mục cài.
 
@@ -8,6 +8,10 @@ Tác giả: **Nguyễn Công Trung** — Congtrung127@gmail.com
 - Từ v1.13.1: nếu máy thiếu thư viện (thường do vừa cài / nâng cấp Python), ứng dụng hiện hộp thoại **"thiếu thư viện"** → bấm **Yes** để tự cài (cần Internet) rồi ứng dụng tự mở.
 - Bản cũ hơn, hoặc tự cài không được: chạy lại file cài đặt (`1-CAI DAT (bam dup vao day).bat`, bản cài cũ là `CAI_DAT.bat`).
 - Muốn xem lỗi cụ thể: bấm đúp `2-MO UNG DUNG.bat` (bản cũ: `chay_ung_dung.bat`), cửa sổ đen sẽ hiện dòng lỗi; hoặc xem file `loi.txt` trong `%APPDATA%\ZaloSender`.
+
+## 🛠 Báo "Không kiểm tra được bản mới … CERTIFICATE_VERIFY_FAILED"?
+- Từ v1.13.2 ứng dụng tự xử lý (nhờ Windows xác minh / dùng bộ chứng chỉ chuẩn; luôn kiểm chữ ký số + SHA-256).
+- Bản cũ hơn: cài tay bản mới — vào https://github.com/NCTNCHQ/ZaloSender/releases/latest bằng trình duyệt, tải file zip, giải nén vào thư mục không dấu (vd `C:\ZaloSender`), chạy `1-CAI DAT (bam dup vao day).bat`. Dữ liệu được giữ nguyên.
 
 ## ✨ Giao diện từ v1.13 (nút ở đâu?)
 - **Bước 1**: ô **📄 File Excel** → nút **Chọn file…**; ô **📁 Thư mục PDF** → nút **Chọn thư mục…**; ô **Tháng gửi** bên phải.
