@@ -6,6 +6,12 @@ Từ v1.9, ứng dụng có **2 bản**:
 
 Mỗi thay đổi được ghi rõ thuộc **[Cả 2 bản]**, **[Standard]** hay **[PRO]**.
 
+## v1.14.1 — 22/12/2026
+**[Cả 2 bản] Sửa lỗi: chuyển thẻ, mở "Cột dữ liệu", mở Bước 2… bị khựng ở v1.14**
+- Nguyên nhân: hình bo góc được ghép từ ảnh nhỏ có phần giữa chỉ ~4 điểm ảnh, ô lớn phải dán lặp hàng chục nghìn lần mỗi khi vẽ lại.
+- Nay phần giữa ảnh lớn (120–240 điểm ảnh): vẽ lại **nhanh gấp ~10 lần**, ngang v1.13 (đo trên màn 1920: chuyển thẻ ~440 ms → ~50 ms, mở "Cột dữ liệu" ~465 ms → ~40 ms). Giao diện giữ nguyên.
+- Thêm công cụ đo tốc độ trước khi phát hành (`cong_cu_tac_gia/do_toc_do.py`).
+
 ## v1.14 — 22/12/2026
 **[Cả 2 bản] Giao diện "kính mềm" (lấy cảm hứng Liquid Glass) — mềm mại, có chiều sâu, đầy đủ chức năng như cũ**
 - **Bo góc tròn** cho mọi ô, bảng, ô nhập; **bóng đổ mềm** và viền sáng mảnh — các ô như tấm kính nổi trên nền xanh tím nhạt.

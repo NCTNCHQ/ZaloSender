@@ -1,0 +1,13 @@
+{
+ "data": {
+  "version": "1.14.1",
+  "file": "ZaloSender_v1.14.1.zip",
+  "size": 475469,
+  "sha256": "f3321fa4b558669fc0f7409deb16137b2ec76654f7a00ff3c5298e71a47a9d59",
+  "url": "https://github.com/NCTNCHQ/ZaloSender/releases/download/v1.14.1/ZaloSender_v1.14.1.zip",
+  "notes": "• Sửa lỗi giao diện bị khựng khi chuyển thẻ, mở \"Cột dữ liệu\" và mở Bước 2. Nay nhanh gấp khoảng 10 lần, giao diện giữ nguyên.",
+  "required": false,
+  "date": "22/12/2026"
+ },
+ "sig": "/9uS8J3X8/Yj5Wb+EsSoiWwfYwfHOPtENgz3fU9n6Obzp3RuSMibcJp7gRLQsQ6nwbnOh1OSp6y/cdRHzvfyAA=="
+}

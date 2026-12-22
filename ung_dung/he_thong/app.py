@@ -251,14 +251,17 @@ def setup_style(root):
 
 
 # ================= v1.14: "KÍNH MỀM" — bo góc, bóng đổ mềm, nút viên thuốc =================
-def _img_element(st, name, imgs, border, sticky="nsew"):
-    """imgs: {"": normal, "active": ..., "pressed": ..., "disabled": ..., "focus": ...}"""
+def _img_element(st, name, imgs, border, sticky="nsew", size=None):
+    """imgs: {"": normal, "active": ..., "pressed": ..., "disabled": ..., "focus": ...}
+    v1.14.1: ảnh có PHẦN GIỮA LỚN (ít lần dán lặp khi kéo giãn -> vẽ lại nhanh); size=(rộng, cao) tối thiểu
+    khai báo riêng để phần tử không bị to theo ảnh."""
     spec = [imgs[""]]
     for state in ("disabled", "pressed", "focus", "active"):
         if state in imgs:
             spec.append((state, imgs[state]))
     try:
-        st.element_create(name, "image", spec[0], *spec[1:], border=border, padding=0, sticky=sticky)
+        extra = {"width": size[0], "height": size[1]} if size else {}
+        st.element_create(name, "image", spec[0], *spec[1:], border=border, padding=0, sticky=sticky, **extra)
     except tk.TclError:
         pass  # đã tạo
 
@@ -279,7 +282,7 @@ def make_button_style(st, style, kind, bg, master):
     import kinh
     fill, top, border, hfill, hborder, pfill, fg, bold = BUTTON_KINDS[kind]
     r = px(9)
-    w, h = 2 * r + 6, 2 * r + 6
+    w, h = 2 * r + 160, 2 * r + 6  # phần giữa rộng 160 điểm ảnh: nút dài cũng chỉ dán lặp vài lần
     base_fill = fill or bg
     imgs = {
         "": kinh.rrect(w, h, r, base_fill, bg, border=border, top=top, master=master),
@@ -290,7 +293,7 @@ def make_button_style(st, style, kind, bg, master):
                                border=None if kind in ("accent", "ghost") else "#E1E6EE", master=master),
     }
     el = style.replace(".", "_") + ".bg"
-    _img_element(st, el, imgs, border=r + 1)
+    _img_element(st, el, imgs, border=r + 1, size=(2 * r + 4, h))
     st.layout(style, [(el, {"sticky": "nsew", "children": [("Button.padding", {"sticky": "nsew", "children": [
         ("Button.label", {"sticky": "nsew"})]})]})])
     fgc = C.get(fg, fg)
@@ -307,17 +310,18 @@ def apply_glass(root, st):
     bg, sf = C["bg"], C["surface"]
     # thẻ kính: trắng, bo 14, viền sáng, bóng đổ mềm phía dưới
     r, sh, dy = px(14), px(10), px(3)
-    n = 2 * (r + sh) + 4
+    n = 2 * (r + sh) + 240  # phần giữa 240 điểm ảnh (trước là 4 -> chậm 10 lần khi vẽ lại)
     card_img = kinh.rrect(n, n + dy, r, sf, bg, border=C["border"], shadow=sh, shadow_dy=dy, shadow_alpha=0.09,
                           glow="#FFFFFF", master=m)
-    _img_element(st, "Glass.card", {"": card_img}, border=(r + sh, r + sh - dy, r + sh, r + sh + dy))
+    _img_element(st, "Glass.card", {"": card_img}, border=(r + sh, r + sh - dy, r + sh, r + sh + dy),
+                 size=(2 * (r + sh) + 2, 2 * (r + sh) + 2))
     st.layout("Glass.TFrame", [("Glass.card", {"sticky": "nsew"})])
     st.configure("Glass.TFrame", background=bg)
     UI["card_pad"] = (sh, sh - dy, sh, sh + dy)
     # ô phụ trong thẻ (màu nhạt, bo 10) — dùng cho các ô "bước" ở màn hình chào
     t = px(10)
-    tile = kinh.rrect(2 * t + 4, 2 * t + 4, t, C["subtle"], sf, border="#E8ECF5", master=m)
-    _img_element(st, "Tile.card", {"": tile}, border=t + 1)
+    tile = kinh.rrect(2 * t + 200, 2 * t + 200, t, C["subtle"], sf, border="#E8ECF5", master=m)
+    _img_element(st, "Tile.card", {"": tile}, border=t + 1, size=(2 * t + 4, 2 * t + 4))
     st.layout("Tile.TFrame", [("Tile.card", {"sticky": "nsew"})])
     st.configure("Tile.TFrame", background=sf)
     st.configure("Tile.TLabel", background=C["subtle"])
@@ -336,12 +340,12 @@ def apply_glass(root, st):
     st.configure("TileAccent.TButton", padding=(px(16), px(6)))
     # ô nhập / ô chọn bo góc 8
     fr = px(8)
-    fw = 2 * fr + 6
+    fw, fh = 2 * fr + 240, 2 * fr + 6
     for prefix, on in (("Round", sf), ("BgRound", bg)):
-        field = {"": kinh.rrect(fw, fw, fr, sf, on, border=C["border_strong"], master=m),
-                 "focus": kinh.rrect(fw, fw, fr, sf, on, border=C["accent"], bw=1.6, master=m),
-                 "disabled": kinh.rrect(fw, fw, fr, C["subtle"], on, border=C["border"], master=m)}
-        _img_element(st, prefix + ".field", field, border=fr)
+        field = {"": kinh.rrect(fw, fh, fr, sf, on, border=C["border_strong"], master=m),
+                 "focus": kinh.rrect(fw, fh, fr, sf, on, border=C["accent"], bw=1.6, master=m),
+                 "disabled": kinh.rrect(fw, fh, fr, C["subtle"], on, border=C["border"], master=m)}
+        _img_element(st, prefix + ".field", field, border=fr, size=(2 * fr + 4, fh))
     for name, prefix in (("TEntry", "Round"), ("Bg.TEntry", "BgRound")):
         st.layout(name, [(prefix + ".field", {"sticky": "nsew", "children": [("Entry.padding", {"sticky": "nsew", "children": [
             ("Entry.textarea", {"sticky": "nsew"})]})]})])
@@ -356,11 +360,12 @@ def apply_glass(root, st):
                  bordercolor=C["border_strong"], fieldbackground=sf, arrowsize=px(10))
     # thanh cuộn mảnh, con trượt bo tròn
     tr = px(4)
-    for orient, w_, h_ in (("Vertical", 2 * tr + 2, 4 * tr), ("Horizontal", 4 * tr, 2 * tr + 2)):
+    for orient, w_, h_ in (("Vertical", 2 * tr + 2, 4 * tr + 160), ("Horizontal", 4 * tr + 160, 2 * tr + 2)):
         th = {"": kinh.rrect(w_, h_, tr, "#D6DCE7", sf, master=m),
               "active": kinh.rrect(w_, h_, tr, "#A9B4C6", sf, master=m),
               "pressed": kinh.rrect(w_, h_, tr, "#93A0B5", sf, master=m)}
-        _img_element(st, orient + ".rthumb", th, border=tr)
+        _img_element(st, orient + ".rthumb", th, border=tr,
+                     size=(2 * tr + 2, 4 * tr) if orient == "Vertical" else (4 * tr, 2 * tr + 2))
         st.layout(orient + ".TScrollbar", [(orient + ".Scrollbar.trough", {"sticky": "nsew", "children": [
             (orient + ".rthumb", {"expand": "1", "sticky": "nsew"})]})])
         st.configure(orient + ".TScrollbar", troughcolor=sf, background=sf, bordercolor=sf, lightcolor=sf,
@@ -374,8 +379,8 @@ def apply_glass(root, st):
     # thanh thông báo bo góc: "Note" (có bản mới, vàng nhạt) / "Alert" (bắt buộc cập nhật, đỏ nhạt)
     nr = px(12)
     for name, fill, line, fg in (("Note", "#FFF6D8", "#F1D88A", "#7A5A00"), ("Alert", "#FDECEA", "#F2B5AE", "#B42318")):
-        img = kinh.rrect(2 * nr + 4, 2 * nr + 4, nr, fill, bg, border=line, master=m)
-        _img_element(st, name + ".card", {"": img}, border=nr + 1)
+        img = kinh.rrect(2 * nr + 300, 2 * nr + 30, nr, fill, bg, border=line, master=m)
+        _img_element(st, name + ".card", {"": img}, border=nr + 1, size=(2 * nr + 4, 2 * nr + 4))
         st.layout(name + ".TFrame", [(name + ".card", {"sticky": "nsew"})])
         st.configure(name + ".TFrame", background=bg)
         st.configure(name + ".TLabel", background=fill, foreground=fg, font=font(10, "bold"))
