@@ -240,6 +240,13 @@ def _icon_draw(name, size, color, scale=8):
         line((12, 15), (12, 3.5))
         line((7.5, 8), (12, 3.5), (16.5, 8))
         line((4, 13), (4, 19), (5.5, 20.5), (18.5, 20.5), (20, 19), (20, 13))
+    elif name == "close":
+        line((6.5, 6.5), (17.5, 17.5))
+        line((17.5, 6.5), (6.5, 17.5))
+    elif name == "download":
+        line((12, 3.5), (12, 14.5))
+        line((7.5, 10), (12, 14.5), (16.5, 10))
+        line((4, 15), (4, 19), (5.5, 20.5), (18.5, 20.5), (20, 19), (20, 15))
     elif name == "refresh":
         arc(12, 12, 7.5, 210, 520)
         line((4.2, 5.5), (5.6, 8.4), (8.6, 7.4))
@@ -318,9 +325,24 @@ def _icon_draw(name, size, color, scale=8):
 
 
 ICONS = ["file", "folder", "gear", "link", "search", "more", "help", "star", "user", "users", "friends", "send",
-         "export", "refresh", "lock", "mail", "copy", "plus", "minus", "stop", "arrow_right", "arrow_left", "check",
-         "sliders", "eye", "save", "braces", "chevron_down", "chevron_right", "info", "warn", "image", "sparkle"]
+         "export", "download", "refresh", "lock", "mail", "copy", "plus", "minus", "stop", "arrow_right", "arrow_left", "check",
+         "sliders", "eye", "save", "braces", "chevron_down", "chevron_right", "info", "warn", "image", "sparkle", "close"]
 TONES = {"": (95, 107, 126), "_w": (255, 255, 255), "_a": (0, 82, 204), "_g": (138, 90, 0), "_o": (180, 83, 9)}
+TONE_FILE = {"": "xam", "_w": "trang", "_a": "xanh", "_g": "vang", "_o": "cam"}
+SIZES = (16, 20, 24, 32)
+
+
+def export_sprites(out_dir):
+    """Mỗi (màu, cỡ) là 1 ảnh ghép ngang theo thứ tự ICONS -> bieu_tuong/<màu>_<cỡ>.png (ứng dụng tự cắt)."""
+    os.makedirs(out_dir, exist_ok=True)
+    for suf, col in TONES.items():
+        for size in SIZES:
+            sheet = Image.new("RGBA", (size * len(ICONS), size), (0, 0, 0, 0))
+            for k, name in enumerate(ICONS):
+                sheet.alpha_composite(_icon_draw(name, size, col), (k * size, 0))
+            sheet.save(os.path.join(out_dir, f"{TONE_FILE[suf]}_{size}.png"), optimize=True)
+    with open(os.path.join(out_dir, "danh_sach.txt"), "w", encoding="utf-8") as f:
+        f.write("\n".join(ICONS) + "\n")
 
 
 def export_icons(out_dir):
@@ -378,7 +400,7 @@ def preview(out):
     d.text((40, 600), "Bộ biểu tượng nhỏ trong ứng dụng (nét mảnh, 24 px — xám / xanh / trắng trên nút xanh)",
            font=fnt(24, True), fill=(28, 36, 48))
     d.rounded_rectangle([40, 650, W - 40, H - 40], radius=24, fill=(255, 255, 255))
-    labels = {"file": "file Excel", "folder": "thư mục", "gear": "cài đặt", "link": "ghép", "search": "tìm",
+    labels = {"close": "đóng", "download": "tải về", "file": "file Excel", "folder": "thư mục", "gear": "cài đặt", "link": "ghép", "search": "tìm",
               "more": "thêm", "help": "hỗ trợ", "star": "PRO", "user": "khách", "users": "nhóm", "friends": "bạn bè",
               "send": "gửi", "export": "xuất", "refresh": "làm mới", "lock": "khóa", "mail": "thư", "copy": "sao chép",
               "plus": "thêm", "minus": "bớt", "stop": "dừng", "arrow_right": "tiếp", "arrow_left": "quay lại",
@@ -407,5 +429,5 @@ if __name__ == "__main__":
     else:
         v = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--kieu=")), "A")
         export_app_icons(v)
-        export_icons(os.path.join(HERE, "bieu_tuong"))
+        export_sprites(os.path.join(HERE, "bieu_tuong"))
         print("Đã xuất icon.ico/png, icon_pro.ico/png và thư mục bieu_tuong/")

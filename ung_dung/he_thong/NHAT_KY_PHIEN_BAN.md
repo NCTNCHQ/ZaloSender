@@ -6,6 +6,14 @@ Từ v1.9, ứng dụng có **2 bản**:
 
 Mỗi thay đổi được ghi rõ thuộc **[Cả 2 bản]**, **[Standard]** hay **[PRO]**.
 
+## v1.15 — 22/12/2026
+**[Cả 2 bản] Biểu tượng mới, sang và đồng bộ hơn**
+- **Biểu tượng ứng dụng mới** (Desktop, thanh tác vụ, góc cửa sổ): ô vuông bo tròn kiểu iOS, nền chuyển màu xanh Zalo → tím, máy bay giấy trắng, ánh kính và bóng đổ mềm; đủ cỡ 16–256 px. **Bản PRO** có huy hiệu ngôi sao vàng ánh kim ở góc.
+- Lần mở đầu tiên sau khi cập nhật, ứng dụng **tự làm mới biểu tượng trên Desktop** (nếu Windows vẫn hiện hình cũ thì khởi động lại máy).
+- **Bộ 35 biểu tượng nét mảnh** thay cho emoji trên nút, thẻ, menu (file, thư mục, cài đặt, ghép, tìm, hỗ trợ, PRO, gửi, xuất, lưu, khóa…): màu xám trên nút thường, trắng trên nút xanh, xanh khi đang chọn. Trước đây emoji hiện đơn sắc, to nhỏ không đều trên Windows.
+- Logo trên thanh tiêu đề và màn hình chào dùng biểu tượng ứng dụng mới; ô "File Excel" / "Thư mục PDF" có ô biểu tượng màu.
+- Biểu tượng vẽ sẵn thành ảnh (`bieu_tuong/`), không cài thêm thư viện; tốc độ giao diện giữ nguyên.
+
 ## v1.14.1 — 22/12/2026
 **[Cả 2 bản] Sửa lỗi: chuyển thẻ, mở "Cột dữ liệu", mở Bước 2… bị khựng ở v1.14**
 - Nguyên nhân: hình bo góc được ghép từ ảnh nhỏ có phần giữa chỉ ~4 điểm ảnh, ô lớn phải dán lặp hàng chục nghìn lần mỗi khi vẽ lại.

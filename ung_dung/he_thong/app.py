@@ -10,6 +10,7 @@ import os
 import queue
 import random
 import re
+import subprocess
 import sys
 import threading
 import time
@@ -455,7 +456,154 @@ def dialog_foot(win):
     return bar
 
 
+# ================= v1.15: BỘ BIỂU TƯỢNG NÉT MẢNH (thay emoji) =================
+ICON_DIR = os.path.join(BASE_DIR, "bieu_tuong")
+_ICON_CACHE, _SPRITES = {}, {}
+TONE_FILE = {"": "xam", "_w": "trang", "_a": "xanh", "_g": "vang", "_o": "cam"}
+EMOJI_ICON = [("⚙", "sliders"), ("🔗", "link"), ("ⓘ", "help"), ("ℹ", "help"), ("⭐", "star"), ("💾", "save"),
+              ("🔄", "refresh"), ("📤", "export"), ("📋", "copy"), ("✉", "mail"), ("🔑", "lock"), ("📂", "folder"),
+              ("📁", "folder"), ("⬇", "download"), ("📎", "file"), ("📄", "file"), ("↺", "refresh"), ("✕", "close"),
+              ("✖", "close"), ("✓", "check"), ("✔", "check"), ("■", "stop"), ("⏹", "stop"), ("←", "arrow_left"),
+              ("{ }", "braces"), ("🔒", "lock"), ("🗑", "close"), ("✏", "braces"), ("➕", "plus"), ("+", "plus"),
+              ("👤", "user"), ("👥", "users"), ("🤝", "friends"), ("📝", "file"), ("🔎", "search"), ("🔍", "search"),
+              ("🖼", "image"), ("⚠", "warn")]
+TEXT_ICON = {"Chọn file…": "file", "Đổi file…": "file", "Chọn thư mục…": "folder", "⋯": "more", "–": "minus",
+             "Xem có gì mới": "eye", "Đóng": None, "Xong": "check"}
+
+
+def ico(name, tone="", size=16):
+    """Ảnh biểu tượng `name` (cắt từ ảnh ghép bieu_tuong/<màu>_<cỡ>.png), cỡ gần nhất với px(size)."""
+    if not name:
+        return None
+    want = px(size)
+    s = min((16, 20, 24, 32), key=lambda v: (abs(v - want), v))
+    key = (name, tone, s)
+    if key in _ICON_CACHE:
+        return _ICON_CACHE[key]
+    try:
+        names = _SPRITES.get("names")
+        if names is None:
+            with open(os.path.join(ICON_DIR, "danh_sach.txt"), encoding="utf-8") as f:
+                names = _SPRITES["names"] = [l.strip() for l in f if l.strip()]
+        sk = (tone, s)
+        if sk not in _SPRITES:
+            _SPRITES[sk] = tk.PhotoImage(file=os.path.join(ICON_DIR, f"{TONE_FILE[tone]}_{s}.png"))
+        k = names.index(name)
+        img = tk.PhotoImage(width=s, height=s)
+        img.tk.call(img, "copy", _SPRITES[sk], "-from", k * s, 0, k * s + s, s, "-to", 0, 0)
+    except Exception:
+        img = None  # thiếu file -> giữ chữ như cũ
+    _ICON_CACHE[key] = img
+    return img
+
+
+def _split_icon(text):
+    """'⚙  Cột dữ liệu  ▸' -> ('sliders', 'Cột dữ liệu  ▸', trái); 'Gửi  →' -> ('arrow_right', 'Gửi', phải)."""
+    t = (text or "").strip()
+    if t in TEXT_ICON:
+        return TEXT_ICON[t], ("" if TEXT_ICON[t] in ("more", "minus") else t), "left"
+    for em, name in EMOJI_ICON:
+        if t.startswith(em) and (len(t) == len(em) or not t[len(em)].isalnum() or em in ("{ }",)):
+            return name, t[len(em):].strip(), "left"
+    if t.endswith("→"):
+        return "arrow_right", t[:-1].strip(), "right"
+    return None, text, "left"
+
+
+def _tone_for(style):
+    style = style or ""
+    if "Accent" in style:
+        return "_w"
+    if "Attention" in style:
+        return "_o"
+    if "Pro" in style:
+        return "_g"
+    return ""
+
+
+def iconize_widget(w):
+    """Thay emoji ở đầu chữ của nút / nhãn ttk bằng biểu tượng nét mảnh (gọi lại được nhiều lần)."""
+    try:
+        if not isinstance(w, (ttk.Button, ttk.Label, ttk.Checkbutton)) or isinstance(w, ttk.Checkbutton):
+            return
+        text = str(w.cget("text"))
+        name, rest, side = _split_icon(text)
+        if not name:
+            return
+        img = ico(name, _tone_for(str(w.cget("style"))), 16)
+        if img is None:
+            return
+        w._icon_img = img
+        w.configure(image=img, text=(" " + rest) if (rest and side == "left") else ((rest + " ") if rest else ""),
+                    compound=side if rest else "image")
+    except tk.TclError:
+        pass
+
+
+def icon_tile(name, d=44, bg=None, fill=None, tone="_a"):
+    """Ô vuông bo tròn màu nhạt có biểu tượng ở giữa (dùng cho ô 'File Excel', 'Thư mục PDF')."""
+    import kinh
+    bg, fill = bg or C["surface"], fill or C["accent_soft"]
+    key = ("tile", name, d, bg, fill, tone)
+    if key in _ICON_CACHE:
+        return _ICON_CACHE[key]
+    size = px(d)
+    base = kinh.rrect(size, size, size * 0.3, fill, bg)
+    img = tk.PhotoImage(width=size, height=size)
+    img.tk.call(img, "copy", base)
+    ic = ico(name, tone, 24)
+    if ic is not None:
+        off = (size - ic.width()) // 2
+        img.tk.call(img, "copy", ic, "-to", off, off)  # mặc định trộn theo độ trong suốt (overlay)
+    _ICON_CACHE[key] = img
+    return img
+
+
+def app_logo(target):
+    """Biểu tượng ứng dụng (icon.png 256 px) thu nhỏ về khoảng `target` px."""
+    key = ("logo", target, lic.is_pro())
+    if key in _ICON_CACHE:
+        return _ICON_CACHE[key]
+    try:
+        full = tk.PhotoImage(file=os.path.join(BASE_DIR, "icon_pro.png" if lic.is_pro() else "icon.png"))
+        img = full.subsample(max(1, round(full.width() / max(16, px(target)))))
+    except Exception:
+        img = None
+    _ICON_CACHE[key] = img
+    return img
+
+
+def iconize(root):
+    for child in root.winfo_children():
+        iconize_widget(child)
+        iconize(child)
+
+
+def iconize_menu(menu):
+    try:
+        end = menu.index("end")
+    except tk.TclError:
+        return
+    if end is None:
+        return
+    menu._icons = getattr(menu, "_icons", [])
+    for i in range(end + 1):
+        if menu.type(i) in ("separator", "tearoff"):
+            continue
+        label = menu.entrycget(i, "label")
+        name, rest, _ = _split_icon(label)
+        if name and name not in ("more", "minus"):
+            img = ico(name, "", 16)
+            if img is not None:
+                menu._icons.append(img)
+                menu.entryconfigure(i, label="  " + rest, image=img, compound="left")
+        sub = menu.entrycget(i, "menu") if menu.type(i) == "cascade" else ""
+        if sub:
+            iconize_menu(menu.nametowidget(sub))
+
+
 def popup_below(widget, menu):
+    iconize_menu(menu)
     menu.tk_popup(widget.winfo_rootx(), widget.winfo_rooty() + widget.winfo_height())
 
 
@@ -510,7 +658,11 @@ class TabBar(tk.Canvas):
         self._hover = None
 
     def add(self, text, badge_var=None):
-        self.items.append(text)
+        name, rest, _ = _split_icon(text)
+        lock = rest.endswith("🔒")
+        rest = rest.replace("🔒", "").strip()
+        self.items.append(rest)
+        self.icons = getattr(self, "icons", []) + [(name, lock)]
         self.paint()
 
     def _cur(self):
@@ -523,8 +675,9 @@ class TabBar(tk.Canvas):
         from tkinter import font as tkfont
         f = tkfont.Font(font=font(10, "bold"))
         x, out = px(4), []
-        for t in self.items:
-            w = f.measure(t) + px(32)
+        for i, t in enumerate(self.items):
+            name, lock = getattr(self, "icons", [(None, False)] * len(self.items))[i]
+            w = f.measure(t) + px(32) + (px(22) if name else 0) + (px(20) if lock else 0)
             out.append((x, w))
             x += w + px(2)
         return out, x + px(2)
@@ -545,9 +698,23 @@ class TabBar(tk.Canvas):
         self._pill = kinh.rrect(w, ph + px(4), ph / 2, "#FFFFFF", C["track"], border="#E7ECF4", shadow=px(2),
                                 shadow_dy=1, shadow_alpha=0.12, master=self)
         self.create_image(x, px(2) + px(1), image=self._pill, anchor="nw")
+        from tkinter import font as tkfont
+        fnt = tkfont.Font(font=font(10, "bold"))
         for i, (t, (x, w)) in enumerate(zip(self.items, lay)):
             col = C["accent_dark"] if i == cur else (C["text"] if i == self._hover else C["muted"])
-            self.create_text(x + w / 2, px(2) + h / 2, text=t, fill=col, font=font(10, "bold"))
+            name, lock = self.icons[i] if hasattr(self, "icons") else (None, False)
+            cy = px(2) + h / 2
+            cx = x + px(16)
+            if name:
+                img = ico(name, "_a" if i == cur else "", 16)
+                if img is not None:
+                    self.create_image(cx, cy, image=img, anchor="w")
+                    cx += img.width() + px(6)
+            self.create_text(cx, cy, text=t, fill=col, font=font(10, "bold"), anchor="w")
+            if lock:
+                img = ico("lock", "", 16)
+                if img is not None:
+                    self.create_image(cx + fnt.measure(t) + px(5), cy, image=img, anchor="w")
         self._lay = lay
 
     def _hit(self, ev):
@@ -918,6 +1085,7 @@ class ZaloListTab(ttk.Frame):
             self.table.is_locked = lambda i: i < len(self.items) and core.is_internal_group(
                 self.items[i]["name"], self.app.internal_kw)
         self.menu = self._build_menu()
+        iconize_menu(self.menu)
         self.table.tree.bind("<Button-3>", lambda e: self.menu.tk_popup(e.x_root, e.y_root))
         self.update_view_label()
 
@@ -1239,7 +1407,23 @@ class App(tk.Tk):
         if last and os.path.isfile(last):
             self.after(200, lambda: self.load_file(last, auto=True))
         self.after(1500, self._mark_started)
+        self.after(4000, self._refresh_desktop_icon)
         self.after(3000, lambda: self.check_update(silent=True))
+
+    def _refresh_desktop_icon(self):
+        """v1.15: biểu tượng ứng dụng mới -> làm mới biểu tượng Desktop 1 lần sau khi cập nhật (chạy nền)."""
+        if not sys.platform.startswith("win") or core.load_settings().get("icon_set") == "1.15":
+            return
+        core.save_settings(icon_set="1.15")
+
+        def work():
+            update_desktop_icon(lic.is_pro())
+            try:  # nhắc Windows làm mới bộ nhớ đệm biểu tượng
+                subprocess.run(["ie4uinit.exe", "-show"], creationflags=0x08000000, timeout=20,
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except Exception:
+                pass
+        threading.Thread(target=work, daemon=True).start()
 
     # ================= v1.10: CẬP NHẬT QUA GITHUB =================
     def _mark_started(self):
@@ -1309,6 +1493,7 @@ class App(tk.Tk):
                    ).pack(side="right", padx=px(6))
         if not req:
             ttk.Button(bar, text="Để sau", style=kind + "Ghost.TButton", command=bar.pack_forget).pack(side="right")
+        iconize(bar)
         bar.pack(fill="x", padx=px(18), pady=(px(10), 0), before=self.tabbar)
 
     def force_update(self, data):
@@ -1362,7 +1547,7 @@ class App(tk.Tk):
         c1.grid(row=0, column=0, sticky="nsew", padx=(0, px(10)))
         self.file_btn = ttk.Button(f1, text="Chọn file…", style="Accent.TButton", command=self.open_file)
         self.file_btn.pack(side="right", padx=(px(8), 0))
-        tk.Label(f1, text="📄", bg=C["surface"], font=font(18)).pack(side="left", padx=(0, px(8)))
+        tk.Label(f1, image=icon_tile("file"), bg=C["surface"]).pack(side="left", padx=(0, px(12)))
         t1 = ttk.Frame(f1, style="Card.TFrame")
         t1.pack(side="left", fill="x", expand=True)
         self.file_title = ttk.Label(t1, text="Chưa chọn file Excel", style="CardTitle.TLabel")
@@ -1374,7 +1559,7 @@ class App(tk.Tk):
         c2, f2 = card(src, pad=10)
         c2.grid(row=0, column=1, sticky="nsew")
         ttk.Button(f2, text="Chọn thư mục…", command=self.pick_pdf_dir).pack(side="right", padx=(px(8), 0))
-        tk.Label(f2, text="📁", bg=C["surface"], font=font(18)).pack(side="left", padx=(0, px(8)))
+        tk.Label(f2, image=icon_tile("folder"), bg=C["surface"]).pack(side="left", padx=(0, px(12)))
         t2 = ttk.Frame(f2, style="Card.TFrame")
         t2.pack(side="left", fill="x", expand=True)
         self.pdf_title = ttk.Label(t2, text="Chưa chọn thư mục PDF", style="CardTitle.TLabel")
@@ -1484,6 +1669,7 @@ class App(tk.Tk):
         self.group_table = self.group_tab.table
         self.friend_table = self.friend_tab.table
         self.cust_table.row_filter = self._row_shown
+        iconize(self)  # v1.15: emoji -> biểu tượng nét mảnh
 
     # --- v1.14: thanh tiêu đề + màn hình chào ---
     def _build_header(self):
@@ -1498,10 +1684,15 @@ class App(tk.Tk):
         cv.create_line(0, h - 1, sw, h - 1, fill="#DCE3F0")
         x, cy = px(20), h // 2
         col = lambda xx: kinh.color_at(C["head_l"], C["head_r"], xx / sw)
-        self._logo = kinh.rrect(px(34), px(34), px(10), C["accent"], col(x), top="#4A93FF", master=self)
-        cv.create_image(x, cy, image=self._logo, anchor="w")
-        cv.create_text(x + px(17), cy, text="Z", fill="#FFFFFF", font=font(13, "bold"))
-        x += px(34) + px(12)
+        logo = app_logo(40)
+        if logo is not None:
+            cv.create_image(x - px(3), cy, image=logo, anchor="w")
+            x += logo.width() + px(6)
+        else:
+            self._logo = kinh.rrect(px(34), px(34), px(10), C["accent"], col(x), top="#4A93FF", master=self)
+            cv.create_image(x, cy, image=self._logo, anchor="w")
+            cv.create_text(x + px(17), cy, text="Z", fill="#FFFFFF", font=font(13, "bold"))
+            x += px(34) + px(12)
         tid = cv.create_text(x, cy, text="Gửi tin Zalo", anchor="w", fill=C["text"], font=font(14, "bold"))
         x = cv.bbox(tid)[2] + px(10)
         self._badge_x, self._badge_cy = x, cy
@@ -1540,10 +1731,8 @@ class App(tk.Tk):
         outer, f = card(master, pad=12 if small else 28)
         box = ttk.Frame(f, style="Card.TFrame")
         box.pack(expand=True)  # tự căn giữa theo chiều dọc và ngang
-        ic = px(48 if small else 64)
-        self._wel_icon = kinh.rrect(ic, ic, ic * 0.31, C["accent_soft"], C["surface"], master=self)
-        tk.Label(box, image=self._wel_icon, text="📨", compound="center", bg=C["surface"], font=font(17 if small else 22)
-                 ).pack()
+        self._wel_icon = app_logo(56 if small else 80)
+        tk.Label(box, image=self._wel_icon, bg=C["surface"]).pack()
         ttk.Label(box, text="Bắt đầu gửi tin cho khách hàng", style="CardTitle.TLabel",
                   font=font(14 if small else 16, "bold")).pack(pady=(px(8 if small else 14), px(4)))
         ttk.Label(box, text="Ba bước đơn giản — ứng dụng tự ghép nhóm Zalo, tự đính kèm hóa đơn và chống gửi trùng.",
@@ -1589,6 +1778,7 @@ class App(tk.Tk):
         elif not show:
             self.cfg_card.pack_forget()
         self.cfg_btn.configure(text="⚙  Cột dữ liệu  " + ("▾" if show else "▸"))
+        iconize_widget(self.cfg_btn)
 
     def _update_cfg_summary(self):
         names = [("Tên", "name"), ("Mã KH", "key"), ("Số Dropbox", "code"), ("Số tiền", "amount"),
@@ -1667,6 +1857,7 @@ class App(tk.Tk):
             self.match_btn.configure(text=f"🔗  Ghép Zalo · {need} cần xác nhận", style="Attention.TButton")
         else:
             self.match_btn.configure(text="🔗  Ghép Zalo", style="TButton")
+        iconize_widget(self.match_btn)
 
     def open_file(self):
         path = filedialog.askopenfilename(
@@ -1714,6 +1905,7 @@ class App(tk.Tk):
                                     + (f"  ·  đến ngày {meta['den_ngay']}" if meta.get("den_ngay") else "")
                                     + ("  ·  mở lại lần trước" if auto else ""))
         self.file_btn.configure(text="Đổi file…", style="TButton")
+        iconize_widget(self.file_btn)
         self._show_table()
         self.excel_path = path
         self.status_filter = "all"
@@ -1754,6 +1946,7 @@ class App(tk.Tk):
                 m.add_radiobutton(label=name, variable=cur, value=name,
                                   command=lambda n=name: self.set_cust_tpl(t["cust_key"], n))
             m._var = cur
+        iconize_menu(m)
         m.tk_popup(event.x_root, event.y_root)
 
     def set_cust_tpl(self, key, name):
@@ -1841,8 +2034,10 @@ class App(tk.Tk):
         if hasattr(self, "_badge_x"):
             self._paint_badge(L.is_pro)
         if not L.is_pro:
-            ttk.Button(self.lic_box, text="⭐  Nâng cấp PRO", style="HeadPro.TButton",
-                       command=lambda: UpgradeWindow(self)).pack()
+            b = ttk.Button(self.lic_box, text="⭐  Nâng cấp PRO", style="HeadPro.TButton",
+                           command=lambda: UpgradeWindow(self))
+            b.pack()
+            iconize_widget(b)
             return
         exp = L.info.get("expires")
         days = (exp - datetime.date.today()).days if exp else None
@@ -2383,6 +2578,7 @@ class ComposeWindow(tk.Toplevel):
         self.refresh_tpl_bar()
         self._opt_summary()
         self.update_preview()
+        iconize(self)
 
     # ----- v1.13: menu mẫu tin, tùy chọn gửi -----
     def tpl_menu(self):
@@ -2406,6 +2602,7 @@ class ComposeWindow(tk.Toplevel):
         else:
             self.opt_card.pack(fill="x", pady=(px(6), 0), before=self.log_card)
             self.opt_btn.configure(text="⚙  Tùy chọn gửi  ▾")
+        iconize_widget(self.opt_btn)
 
     def _opt_summary(self):
         try:
@@ -2419,6 +2616,7 @@ class ComposeWindow(tk.Toplevel):
                                    foreground=C["warn"] if (self.dry.get() or not self.app.check_groups.get())
                                    else C["muted"])
         self.send_btn.configure(text=("Chạy thử  →" if self.dry.get() else "Kiểm tra & gửi  →"))
+        iconize_widget(self.send_btn)
 
     # ----- soạn thảo -----
     def insert_field(self):
@@ -2538,12 +2736,15 @@ class ComposeWindow(tk.Toplevel):
         p = plans[0]
         show_preview(self.preview, p.get("tpl") or tpl, p["row"])
         names = [os.path.basename(f) for f in p["files"]]
-        txt = ("📎 Gửi kèm: " + ", ".join(names)) if names else "📎 Không có file PDF"
+        txt = ("Gửi kèm: " + ", ".join(names)) if names else "Không có file PDF / ảnh gửi kèm"
         if p["t"].get("tpl_name"):
             txt += f"   📝 Khách này dùng mẫu riêng: {p['t']['tpl_name']}"
         if p["error"]:
             txt += "   ⚠ " + p["error"]
-        self.preview_pdf.config(text=txt, foreground=C["err"] if p["error"] else C["ok"])
+        img = ico("warn" if p["error"] else "file", "_o" if p["error"] else "", 16)
+        self.preview_pdf._icon_img = img
+        self.preview_pdf.config(text=" " + txt, foreground=C["err"] if p["error"] else C["ok"], image=img or "",
+                                compound="left")
         core.save_settings(template=tpl, template_name=self.tpl_name)  # nhớ bản đang soạn
         if hasattr(self, "dirty_label"):
             self.dirty_label.config(text="● chưa lưu" if self.is_dirty() else "")
@@ -2854,6 +3055,7 @@ class GroupMatchWindow(tk.Toplevel):
         self.tree.pack(side="left", fill="both", expand=True)
         ysb.pack(side="left", fill="y")
         self.tree.bind("<<TreeviewSelect>>", lambda e: self.on_select())
+        iconize(self)
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.reload()
 
@@ -3066,6 +3268,7 @@ class UpdateWindow(tk.Toplevel):
         self.msg.pack(anchor="w")
         self.cancel = threading.Event()
         self.protocol("WM_DELETE_WINDOW", self.on_cancel)
+        iconize(self)
         self.grab_set()
         self.app.busy.set()
         threading.Thread(target=self.work, daemon=True).start()
@@ -3167,6 +3370,7 @@ class UpgradeWindow(tk.Toplevel):
                        command=self.deactivate).pack(side="right")
         self.msg = ttk.Label(f, text="", font=font(10, "bold"), wraplength=px(660))
         self.msg.pack(anchor="w", pady=(px(10), 0))
+        iconize(self)
         self.grab_set()
 
     def copy_code(self):
@@ -3285,6 +3489,7 @@ class AboutWindow(tk.Toplevel):
                   style="Muted.TLabel", wraplength=px(620)).pack(anchor="w", pady=(px(10), 0))
         ttk.Label(f, text=f"Lịch sử thay đổi: NHAT_KY_PHIEN_BAN.md  ·  © {datetime.date.today().year} {AUTHOR}",
                   style="Muted.TLabel").pack(anchor="w", pady=(px(2), 0))
+        iconize(self)
 
 
 class PrecheckWindow(tk.Toplevel):
@@ -3357,6 +3562,7 @@ class PrecheckWindow(tk.Toplevel):
         tree.configure(yscrollcommand=ysb.set)
         tree.pack(side="left", fill="both", expand=True)
         ysb.pack(side="left", fill="y")
+        iconize(self)
         self.grab_set()
 
     def ok(self):

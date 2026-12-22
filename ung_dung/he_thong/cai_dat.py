@@ -44,7 +44,7 @@ def create_shortcut(pyw, icon=None):
         "Write-Output ([Environment]::GetFolderPath('Desktop'))"
     )
     r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
-                       capture_output=True)
+                       capture_output=True, creationflags=0x08000000 if sys.platform.startswith("win") else 0)
     out = r.stdout.decode("utf-8", "replace").strip().splitlines()
     desktop = out[-1].strip() if out else ""
     if r.returncode != 0 or not os.path.isfile(tmp):
