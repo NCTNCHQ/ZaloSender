@@ -105,11 +105,13 @@ def app_title():
 
 # ================= v1.13: HỆ THỐNG GIAO DIỆN (màu, chữ, khoảng cách dùng chung) =================
 C = {
-    "bg": "#F3F5F9",        # nền ứng dụng
-    "surface": "#FFFFFF",   # thẻ / bảng
-    "subtle": "#F7F9FC",    # dòng xen kẽ, ô phụ
-    "border": "#DFE4EC",
-    "border_strong": "#C9D1DD",
+    "bg": "#EEF2FA",        # nền ứng dụng (xanh tím rất nhạt)
+    "surface": "#FFFFFF",   # thẻ kính / bảng
+    "subtle": "#F5F7FC",    # dòng xen kẽ, ô phụ
+    "border": "#E3E8F2",
+    "border_strong": "#D3DAE6",
+    "head_l": "#E6F0FF", "head_r": "#EFE9FF",   # dải tiêu đề chuyển màu (xanh trời -> tím nhạt)
+    "track": "#E2E8F3",     # rãnh thanh thẻ
     "text": "#1C2430",
     "muted": "#6B7686",
     "accent": "#0068FF",    # xanh Zalo
@@ -120,7 +122,7 @@ C = {
     "err": "#C0262D", "err_soft": "#FDECEC",
     "gold": "#8A5A00", "gold_soft": "#FFF3D1", "gold_line": "#F0C14B",
 }
-UI = {"scale": 1.0, "family": ""}
+UI = {"scale": 1.0, "family": "", "boost": 0}
 
 
 def px(v):
@@ -130,6 +132,7 @@ def px(v):
 
 def font(size=10, weight="normal"):
     fam = UI["family"]
+    size = size + UI["boost"]  # v1.14: màn hình lớn -> chữ to hơn một cỡ
     if weight == "bold" and fam == "Segoe UI":
         return ("Segoe UI Semibold", size)
     return (fam, size, weight) if weight != "normal" else (fam, size)
@@ -147,6 +150,12 @@ def setup_style(root):
     except Exception:
         UI["scale"] = 1.0
     UI["family"] = "Segoe UI" if sys.platform.startswith("win") else ""
+    try:  # v1.14: màn hình rộng (>= 1600 điểm sau khi trừ độ phóng) -> chữ +1 cỡ, khoảng cách rộng hơn chút
+        if root.winfo_screenwidth() / UI["scale"] >= 1600:
+            UI["boost"] = 1
+            UI["scale"] *= 1.08
+    except Exception:
+        pass
     bg, sf, bd = C["bg"], C["surface"], C["border"]
     st.configure(".", font=font(10), background=bg, foreground=C["text"], bordercolor=bd,
                  lightcolor=bg, darkcolor=bg, troughcolor=C["subtle"], focuscolor=C["accent"])
@@ -237,16 +246,150 @@ def setup_style(root):
     root.option_add("*TCombobox*Listbox.font", font(10))
     root.option_add("*TCombobox*Listbox.selectBackground", C["accent_soft"])
     root.option_add("*TCombobox*Listbox.selectForeground", C["text"])
+    apply_glass(root, st)
     return st
 
 
+# ================= v1.14: "KÍNH MỀM" — bo góc, bóng đổ mềm, nút viên thuốc =================
+def _img_element(st, name, imgs, border, sticky="nsew"):
+    """imgs: {"": normal, "active": ..., "pressed": ..., "disabled": ..., "focus": ...}"""
+    spec = [imgs[""]]
+    for state in ("disabled", "pressed", "focus", "active"):
+        if state in imgs:
+            spec.append((state, imgs[state]))
+    try:
+        st.element_create(name, "image", spec[0], *spec[1:], border=border, padding=0, sticky=sticky)
+    except tk.TclError:
+        pass  # đã tạo
+
+
+BUTTON_KINDS = {
+    #          fill,        top(gloss),  border,     hover_fill, hover_border, press_fill, fg,            font_bold
+    "sec":    ("#FFFFFF", None,      "#D5DCE8", "#F3F7FF", "#A9C8FF", "#E6F0FF", "text", False),
+    "accent": ("#0A6CFF", "#4A93FF", None,      "#1E7BFF", None,      "#0052CC", "#FFFFFF", True),
+    "ghost":  (None,      None,      None,      "#E6ECF7", None,      "#DCE6F8", "text", False),
+    "attn":   ("#FFF3DF", None,      "#F3CF95", "#FFEBCB", "#E2A54B", "#FFE2B0", "warn", True),
+    "pro":    ("#FFF3D1", "#FFF9E6", "#EFC655", "#FFEDB8", "#D9A21B", "#FFE49A", "gold", True),
+    "info":   ("#FFFFFF", None,      "#BCD4FB", "#EEF5FF", "#0A6CFF", "#E6F0FF", "accent_dark", True),
+}
+
+
+def make_button_style(st, style, kind, bg, master):
+    """Tạo style nút bo tròn `style` (vd 'Accent.TButton') trộn sẵn với màu nền `bg` phía sau."""
+    import kinh
+    fill, top, border, hfill, hborder, pfill, fg, bold = BUTTON_KINDS[kind]
+    r = px(9)
+    w, h = 2 * r + 6, 2 * r + 6
+    base_fill = fill or bg
+    imgs = {
+        "": kinh.rrect(w, h, r, base_fill, bg, border=border, top=top, master=master),
+        "active": kinh.rrect(w, h, r, hfill, bg, border=hborder or border,
+                             top=(top and kinh.color_at(top, "#FFFFFF", 0.15)), master=master),
+        "pressed": kinh.rrect(w, h, r, pfill, bg, border=hborder or border, master=master),
+        "disabled": kinh.rrect(w, h, r, "#EEF1F6" if kind != "accent" else "#AFC9F5", bg,
+                               border=None if kind in ("accent", "ghost") else "#E1E6EE", master=master),
+    }
+    el = style.replace(".", "_") + ".bg"
+    _img_element(st, el, imgs, border=r + 1)
+    st.layout(style, [(el, {"sticky": "nsew", "children": [("Button.padding", {"sticky": "nsew", "children": [
+        ("Button.label", {"sticky": "nsew"})]})]})])
+    fgc = C.get(fg, fg)
+    st.configure(style, foreground=fgc, background=bg, padding=(px(14), px(6)),
+                 font=font(10, "bold") if bold else font(10), anchor="center")
+    st.map(style, foreground=[("disabled", "#FFFFFF" if kind == "accent" else "#A0A8B4"),
+                              ("active", C["accent_dark"] if kind in ("ghost", "sec") else fgc)],
+           background=[("active", bg), ("pressed", bg)])
+
+
+def apply_glass(root, st):
+    import kinh
+    m = root
+    bg, sf = C["bg"], C["surface"]
+    # thẻ kính: trắng, bo 14, viền sáng, bóng đổ mềm phía dưới
+    r, sh, dy = px(14), px(10), px(3)
+    n = 2 * (r + sh) + 4
+    card_img = kinh.rrect(n, n + dy, r, sf, bg, border=C["border"], shadow=sh, shadow_dy=dy, shadow_alpha=0.09,
+                          glow="#FFFFFF", master=m)
+    _img_element(st, "Glass.card", {"": card_img}, border=(r + sh, r + sh - dy, r + sh, r + sh + dy))
+    st.layout("Glass.TFrame", [("Glass.card", {"sticky": "nsew"})])
+    st.configure("Glass.TFrame", background=bg)
+    UI["card_pad"] = (sh, sh - dy, sh, sh + dy)
+    # ô phụ trong thẻ (màu nhạt, bo 10) — dùng cho các ô "bước" ở màn hình chào
+    t = px(10)
+    tile = kinh.rrect(2 * t + 4, 2 * t + 4, t, C["subtle"], sf, border="#E8ECF5", master=m)
+    _img_element(st, "Tile.card", {"": tile}, border=t + 1)
+    st.layout("Tile.TFrame", [("Tile.card", {"sticky": "nsew"})])
+    st.configure("Tile.TFrame", background=sf)
+    st.configure("Tile.TLabel", background=C["subtle"])
+    st.configure("TileMuted.TLabel", background=C["subtle"], foreground=C["muted"])
+    st.configure("TileTitle.TLabel", background=C["subtle"], font=font(10, "bold"))
+    # nút: mặc định đặt trên thẻ trắng; bản "Bg." đặt trực tiếp trên nền
+    for style, kind, on in (("TButton", "sec", sf), ("Accent.TButton", "accent", sf), ("CardGhost.TButton", "ghost", sf),
+                            ("Ghost.TButton", "ghost", bg), ("Attention.TButton", "attn", sf),
+                            ("Pro.TButton", "pro", sf), ("Info.TButton", "info", sf),
+                            ("Tile.TButton", "sec", C["subtle"]), ("TileAccent.TButton", "accent", C["subtle"]),
+                            ("Head.TButton", "ghost", C["head_r"]), ("HeadPro.TButton", "pro", C["head_r"])):
+        make_button_style(st, style, kind, on, m)
+    st.configure("Accent.TButton", padding=(px(18), px(7)))
+    st.configure("TileAccent.TButton", padding=(px(16), px(6)))
+    # ô nhập / ô chọn bo góc 8
+    fr = px(8)
+    fw = 2 * fr + 6
+    for prefix, on in (("Round", sf), ("BgRound", bg)):
+        field = {"": kinh.rrect(fw, fw, fr, sf, on, border=C["border_strong"], master=m),
+                 "focus": kinh.rrect(fw, fw, fr, sf, on, border=C["accent"], bw=1.6, master=m),
+                 "disabled": kinh.rrect(fw, fw, fr, C["subtle"], on, border=C["border"], master=m)}
+        _img_element(st, prefix + ".field", field, border=fr)
+    for name, prefix in (("TEntry", "Round"), ("Bg.TEntry", "BgRound")):
+        st.layout(name, [(prefix + ".field", {"sticky": "nsew", "children": [("Entry.padding", {"sticky": "nsew", "children": [
+            ("Entry.textarea", {"sticky": "nsew"})]})]})])
+        st.configure(name, padding=(px(8), px(5)), fieldbackground=sf, background=sf)
+    st.layout("TCombobox", [("Round.field", {"sticky": "nsew", "children": [
+        ("Combobox.downarrow", {"side": "right", "sticky": "ns"}),
+        ("Combobox.padding", {"expand": "1", "sticky": "nsew", "children": [("Combobox.textarea", {"sticky": "nsew"})]})]})])
+    st.configure("TCombobox", padding=(px(8), px(4)), arrowsize=px(12), arrowcolor=C["muted"], background=sf,
+                 lightcolor=sf, darkcolor=sf, bordercolor=sf, relief="flat", fieldbackground=sf)
+    st.map("TCombobox", background=[("active", sf), ("pressed", sf)], arrowcolor=[("active", C["accent"])])
+    st.layout("TSpinbox", [("Round.field", {"sticky": "nsew", "children": [
+        ("Spinbox.uparrow", {"side": "top", "sticky": "e"}), ("Spinbox.downarrow", {"side": "bottom", "sticky": "e"}),
+        ("Spinbox.padding", {"sticky": "nswe", "children": [("Spinbox.textarea", {"sticky": "nswe"})]})]})])
+    st.configure("TSpinbox", padding=(px(8), px(3)), arrowcolor=C["muted"], background=sf, lightcolor=sf, darkcolor=sf,
+                 bordercolor=sf, fieldbackground=sf)
+    # thanh cuộn mảnh, con trượt bo tròn
+    tr = px(4)
+    for orient, w_, h_ in (("Vertical", 2 * tr + 2, 4 * tr), ("Horizontal", 4 * tr, 2 * tr + 2)):
+        th = {"": kinh.rrect(w_, h_, tr, "#D6DCE7", sf, master=m),
+              "active": kinh.rrect(w_, h_, tr, "#A9B4C6", sf, master=m),
+              "pressed": kinh.rrect(w_, h_, tr, "#93A0B5", sf, master=m)}
+        _img_element(st, orient + ".rthumb", th, border=tr)
+        st.layout(orient + ".TScrollbar", [(orient + ".Scrollbar.trough", {"sticky": "nsew", "children": [
+            (orient + ".rthumb", {"expand": "1", "sticky": "nsew"})]})])
+        st.configure(orient + ".TScrollbar", troughcolor=sf, background=sf, bordercolor=sf, lightcolor=sf,
+                     darkcolor=sf, width=px(10), arrowsize=0)
+    # bảng: tiêu đề phẳng, không viền
+    st.configure("Treeview", rowheight=px(32), font=font(10))
+    st.configure("Treeview.Heading", background="#F3F5FA", foreground="#55607A", font=font(9, "bold"),
+                 padding=(px(8), px(8)))
+    st.map("Treeview", background=[("selected", "#E1ECFF")])
+    st.configure("Horizontal.TProgressbar", thickness=px(8))
+    st.configure("Bare.TNotebook", bordercolor=bg, lightcolor=bg, darkcolor=bg, background=bg)
+    st.layout("Bare.TNotebook", [("Notebook.client", {"sticky": "nsew"})])
+
+
 def card(master, pad=12, **kw):
-    """Thẻ trắng viền mảnh. Trả về (khung ngoài, khung trong để đặt nội dung)."""
-    outer = tk.Frame(master, bg=C["surface"], highlightthickness=1, highlightbackground=C["border"],
-                     highlightcolor=C["border"], bd=0, **kw)
-    inner = ttk.Frame(outer, style="Card.TFrame", padding=px(pad))
+    """v1.14: thẻ kính bo góc có bóng đổ mềm. Trả về (khung ngoài, khung trong để đặt nội dung)."""
+    l, t, r, b = UI.get("card_pad", (0, 0, 0, 0))
+    p = px(pad)
+    outer = ttk.Frame(master, style="Glass.TFrame", padding=(l + p, t + p, r + p, b + p))
+    inner = ttk.Frame(outer, style="Card.TFrame")
     inner.pack(fill="both", expand=True)
     return outer, inner
+
+
+def tile(master, pad=12):
+    """Ô phụ bo góc màu nhạt đặt trong thẻ trắng."""
+    outer = ttk.Frame(master, style="Tile.TFrame", padding=px(pad))
+    return outer
 
 
 def hsep(master, color=None):
@@ -302,56 +445,58 @@ def popup_below(widget, menu):
 
 
 class Chip(tk.Label):
-    """Nhãn tròn (chip) bấm được để lọc nhanh: 'Sẵn sàng 8', 'Cần xử lý 3'..."""
-    TONES = {"neutral": ("#EEF1F6", "#4A5566"), "ok": (C["ok_soft"], C["ok"]),
+    """Nút tròn dạng viên thuốc bấm được để lọc nhanh: 'Sẵn sàng 8', 'Cần xử lý 3'..."""
+    TONES = {"neutral": ("#EDF0F6", "#4A5566"), "ok": (C["ok_soft"], C["ok"]),
              "warn": (C["warn_soft"], C["warn"]), "err": (C["err_soft"], C["err"]),
              "accent": (C["accent_soft"], C["accent_dark"])}
 
     def __init__(self, master, tone="neutral", command=None, bg=None):
-        super().__init__(master, padx=px(10), pady=px(3), font=font(9, "bold"), cursor="hand2", bd=0,
-                         highlightthickness=1)
-        self.tone, self.command, self.active, self._bg = tone, command, False, bg or C["surface"]
+        self._bg = bg or C["surface"]
+        super().__init__(master, bd=0, padx=0, pady=0, cursor="hand2", compound="center", bg=self._bg,
+                         font=font(9, "bold"), highlightthickness=0)
+        self.tone, self.command, self.active = tone, command, False
         self.bind("<Button-1>", lambda e: self.command and self.command())
         self.paint()
 
+    def configure(self, cnf=None, **kw):
+        r = super().configure(cnf, **kw)
+        if "text" in kw and hasattr(self, "tone"):
+            self.paint()
+        return r
+    config = configure
+
     def paint(self):
+        import kinh
+        from tkinter import font as tkfont
         soft, strong = self.TONES[self.tone]
-        if self.active:
-            self.configure(bg=strong, fg="#FFFFFF", highlightbackground=strong, highlightcolor=strong)
-        else:
-            self.configure(bg=soft, fg=strong, highlightbackground=soft, highlightcolor=soft)
+        fill, fg = (strong, "#FFFFFF") if self.active else (soft, strong)
+        txt = self.cget("text") or " "
+        w = tkfont.Font(font=self.cget("font")).measure(txt) + px(24)
+        h = px(26)
+        self._img = kinh.rrect(w, h, h / 2, fill, self._bg, master=self)
+        super().configure(image=self._img, fg=fg, activeforeground=fg)
 
     def set_active(self, on):
         self.active = on
         self.paint()
 
 
-class TabBar(tk.Frame):
-    """Thanh thẻ kiểu gạch chân: chữ đậm + vạch xanh dưới thẻ đang mở. Điều khiển một ttk.Notebook."""
+class TabBar(tk.Canvas):
+    """v1.14: thanh thẻ dạng viên thuốc trượt (kiểu iOS): rãnh xám nhạt, thẻ đang mở là viên trắng nổi."""
 
-    def __init__(self, master, nb):
-        super().__init__(master, bg=C["bg"])
+    def __init__(self, master, nb, bg=None):
+        self._bg = bg or C["bg"]
+        super().__init__(master, bg=self._bg, highlightthickness=0, height=px(44), bd=0)
         self.nb, self.items = nb, []
         nb.bind("<<NotebookTabChanged>>", lambda e: self.paint(), add="+")
+        self.bind("<Button-1>", self._click)
+        self.bind("<Motion>", self._motion)
+        self.bind("<Leave>", lambda e: self._motion(None))
+        self._hover = None
 
     def add(self, text, badge_var=None):
-        i = len(self.items)
-        box = tk.Frame(self, bg=C["bg"], cursor="hand2")
-        box.pack(side="left", padx=(0, px(6)))
-        lab = tk.Label(box, text=text, bg=C["bg"], font=font(10, "bold"), padx=px(12), pady=px(7), cursor="hand2")
-        lab.pack()
-        bar = tk.Frame(box, height=px(3), bg=C["bg"])
-        bar.pack(fill="x", padx=px(8))
-        for w in (box, lab):
-            w.bind("<Button-1>", lambda e, i=i: self.nb.select(i))
-            w.bind("<Enter>", lambda e, i=i: self._hover(i, True))
-            w.bind("<Leave>", lambda e, i=i: self._hover(i, False))
-        self.items.append((lab, bar))
+        self.items.append(text)
         self.paint()
-
-    def _hover(self, i, on):
-        if i != self._cur():
-            self.items[i][0].configure(fg=C["text"] if on else C["muted"])
 
     def _cur(self):
         try:
@@ -359,32 +504,85 @@ class TabBar(tk.Frame):
         except Exception:
             return 0
 
+    def _layout(self):
+        from tkinter import font as tkfont
+        f = tkfont.Font(font=font(10, "bold"))
+        x, out = px(4), []
+        for t in self.items:
+            w = f.measure(t) + px(32)
+            out.append((x, w))
+            x += w + px(2)
+        return out, x + px(2)
+
     def paint(self):
+        import kinh
+        self.delete("all")
+        if not self.items:
+            return
+        lay, total = self._layout()
+        h = px(40)
+        self.configure(width=total)
+        self._track = kinh.rrect(total, h, h / 2, C["track"], self._bg, master=self)
+        self.create_image(0, px(2), image=self._track, anchor="nw")
         cur = self._cur()
-        for i, (lab, bar) in enumerate(self.items):
-            lab.configure(fg=C["accent_dark"] if i == cur else C["muted"])
-            bar.configure(bg=C["accent"] if i == cur else C["bg"])
+        x, w = lay[cur]
+        ph = h - px(6)
+        self._pill = kinh.rrect(w, ph + px(4), ph / 2, "#FFFFFF", C["track"], border="#E7ECF4", shadow=px(2),
+                                shadow_dy=1, shadow_alpha=0.12, master=self)
+        self.create_image(x, px(2) + px(1), image=self._pill, anchor="nw")
+        for i, (t, (x, w)) in enumerate(zip(self.items, lay)):
+            col = C["accent_dark"] if i == cur else (C["text"] if i == self._hover else C["muted"])
+            self.create_text(x + w / 2, px(2) + h / 2, text=t, fill=col, font=font(10, "bold"))
+        self._lay = lay
+
+    def _hit(self, ev):
+        for i, (x, w) in enumerate(getattr(self, "_lay", [])):
+            if x <= ev.x <= x + w:
+                return i
+        return None
+
+    def _click(self, ev):
+        i = self._hit(ev)
+        if i is not None:
+            self.nb.select(i)
+
+    def _motion(self, ev):
+        i = self._hit(ev) if ev else None
+        if i != self._hover:
+            self._hover = i
+            self.configure(cursor="hand2" if i is not None else "")
+            self.paint()
 
 
-class Stepper(tk.Frame):
-    """① Chọn người nhận —— ② Soạn & gửi"""
+class Stepper(tk.Canvas):
+    """① Chọn người nhận —— ② Soạn & gửi (vẽ trên nền `bg`, vòng tròn khử răng cưa)."""
 
     def __init__(self, master, steps, current=0, bg=None):
+        import kinh
+        from tkinter import font as tkfont
         bg = bg or C["surface"]
-        super().__init__(master, bg=bg)
+        super().__init__(master, bg=bg, highlightthickness=0, bd=0, height=px(26))
+        d = px(22)
+        fb, fn = tkfont.Font(font=font(10, "bold")), tkfont.Font(font=font(10))
+        self._imgs = []
+        x = 0
         for i, txt in enumerate(steps):
-            on = i == current
-            done = i < current
-            cv = tk.Canvas(self, width=px(22), height=px(22), bg=bg, highlightthickness=0)
-            cv.pack(side="left")
-            fill = C["accent"] if (on or done) else "#E3E8EF"
-            cv.create_oval(1, 1, px(21), px(21), fill=fill, outline=fill)
-            cv.create_text(px(11), px(11), text="✓" if done else str(i + 1),
-                           fill="#FFFFFF" if (on or done) else C["muted"], font=font(9, "bold"))
-            tk.Label(self, text=txt, bg=bg, fg=C["text"] if on else C["muted"],
-                     font=font(10, "bold") if on else font(10)).pack(side="left", padx=(px(6), px(10)))
+            on, done = i == current, i < current
+            fill = C["accent"] if (on or done) else "#DCE2EC"
+            img = kinh.circle(d, fill, bg, master=self)
+            self._imgs.append(img)
+            self.create_image(x, px(13), image=img, anchor="w")
+            self.create_text(x + d / 2, px(13), text="✓" if done else str(i + 1),
+                             fill="#FFFFFF" if (on or done) else C["muted"], font=font(9, "bold"))
+            x += d + px(7)
+            f = fb if on else fn
+            self.create_text(x, px(13), text=txt, anchor="w", fill=C["text"] if on else C["muted"],
+                             font=font(10, "bold") if on else font(10))
+            x += f.measure(txt) + px(12)
             if i < len(steps) - 1:
-                tk.Frame(self, width=px(28), height=1, bg=C["border_strong"]).pack(side="left", padx=(0, px(10)))
+                self.create_line(x, px(13), x + px(28), px(13), fill="#C9D2E0", width=max(1, px(1.5)))
+                x += px(28) + px(12)
+        self.configure(width=x)
 
 
 # v1.12: gửi kèm PDF và ảnh (ảnh gửi dạng ảnh xem trực tiếp)
@@ -1116,29 +1314,8 @@ class App(tk.Tk):
 
     # ================= BƯỚC 1 =================
     def _build(self):
-        # --- Thanh tiêu đề (trắng): tên ứng dụng + bản + bước | Nâng cấp PRO, Hỗ trợ ---
-        head = tk.Frame(self, bg=C["surface"])
-        head.pack(side="top", fill="x")
-        self._head = head
-        hin = tk.Frame(head, bg=C["surface"])
-        hin.pack(fill="x", padx=px(18), pady=px(10))
-        logo = tk.Canvas(hin, width=px(30), height=px(30), bg=C["surface"], highlightthickness=0)
-        logo.pack(side="left")
-        logo.create_oval(1, 1, px(29), px(29), fill=C["accent"], outline=C["accent"])
-        logo.create_text(px(15), px(15), text="Z", fill="#FFFFFF", font=font(12, "bold"))
-        tk.Label(hin, text="Gửi tin Zalo", bg=C["surface"], fg=C["text"], font=font(13, "bold")
-                 ).pack(side="left", padx=(px(10), px(8)))
-        self.edition_badge = tk.Label(hin, bg=C["surface"], font=font(8, "bold"), padx=px(8), pady=px(1))
-        self.edition_badge.pack(side="left")
-        tk.Label(hin, text=f"v{APP_VERSION}", bg=C["surface"], fg=C["muted"], font=font(9)
-                 ).pack(side="left", padx=(px(8), px(28)))
-        Stepper(hin, ["Chọn người nhận", "Soạn & gửi"], current=0).pack(side="left")
-        ttk.Button(hin, text="ⓘ  Hỗ trợ", style="CardGhost.TButton",
-                   command=lambda: AboutWindow(self)).pack(side="right")
-        self.lic_box = tk.Frame(hin, bg=C["surface"])  # "Nâng cấp PRO" (Standard) / nhãn PRO / nhắc gia hạn
-        self.lic_box.pack(side="right", padx=px(8))
-        hsep(self)
-        self.update_bar = tk.Frame(self)  # v1.10: thanh "Có phiên bản mới" (ẩn khi không có)
+        # --- v1.14: thanh tiêu đề dạng dải kính chuyển màu (xanh trời -> tím nhạt) ---
+        self._build_header()
         self.apply_license_ui()
 
         # --- Thanh dưới cùng: số đã chọn | Tiếp tục ---
@@ -1155,7 +1332,7 @@ class App(tk.Tk):
         # --- Thanh thẻ ---
         self.nb = ttk.Notebook(self, style="Bare.TNotebook")
         self.tabbar = TabBar(self, self.nb)
-        self.tabbar.pack(fill="x", padx=px(14), pady=(px(8), 0))
+        self.tabbar.pack(anchor="w", padx=px(18), pady=(px(12), 0))
         self.nb.pack(fill="both", expand=True, padx=px(18), pady=(px(6), px(10)))
 
         # --- Thẻ khách hàng ---
@@ -1207,7 +1384,7 @@ class App(tk.Tk):
         mon = ttk.Frame(cfgbar)
         mon.pack(side="right")
         ttk.Label(mon, text="Tháng gửi", style="Muted.TLabel").pack(side="left", padx=(0, px(6)))
-        ttk.Entry(mon, textvariable=self.month, width=9, justify="center").pack(side="left")
+        ttk.Entry(mon, textvariable=self.month, width=9, justify="center", style="Bg.TEntry").pack(side="left")
 
         self.cfg_card, cfg = card(tab1, pad=12)
         self.phone_warn = ttk.Label(cfg, text="", style="Warn.TLabel", background=C["surface"])
@@ -1237,8 +1414,9 @@ class App(tk.Tk):
 
         # Thanh công cụ của bảng: chip lọc trạng thái | tìm, Chọn ▾, Ghép Zalo, ⋯
         self.tbl_card, tblf = card(tab1, pad=10)
-        self.tbl_card.pack(fill="both", expand=True, pady=(px(8), 0))
-        self._cfg_anchor = self.tbl_card
+        self.welcome = self._build_welcome(tab1)  # v1.14: màn hình chào khi chưa chọn file
+        self.welcome.pack(fill="both", expand=True, pady=(px(6), 0))
+        self._cfg_anchor = self.welcome
         tools = ttk.Frame(tblf, style="Card.TFrame")
         tools.pack(fill="x", pady=(0, px(8)))
         self.status_filter = "all"
@@ -1293,6 +1471,101 @@ class App(tk.Tk):
         self.group_table = self.group_tab.table
         self.friend_table = self.friend_tab.table
         self.cust_table.row_filter = self._row_shown
+
+    # --- v1.14: thanh tiêu đề + màn hình chào ---
+    def _build_header(self):
+        import kinh
+        h = px(62)
+        cv = tk.Canvas(self, height=h, highlightthickness=0, bd=0, bg=C["head_l"])
+        cv.pack(side="top", fill="x")
+        self._head = cv
+        sw = max(self.winfo_screenwidth(), 800)
+        self._head_img = kinh.hgradient(sw, h, C["head_l"], C["head_r"], master=self)
+        cv.create_image(0, 0, image=self._head_img, anchor="nw")
+        cv.create_line(0, h - 1, sw, h - 1, fill="#DCE3F0")
+        x, cy = px(20), h // 2
+        col = lambda xx: kinh.color_at(C["head_l"], C["head_r"], xx / sw)
+        self._logo = kinh.rrect(px(34), px(34), px(10), C["accent"], col(x), top="#4A93FF", master=self)
+        cv.create_image(x, cy, image=self._logo, anchor="w")
+        cv.create_text(x + px(17), cy, text="Z", fill="#FFFFFF", font=font(13, "bold"))
+        x += px(34) + px(12)
+        tid = cv.create_text(x, cy, text="Gửi tin Zalo", anchor="w", fill=C["text"], font=font(14, "bold"))
+        x = cv.bbox(tid)[2] + px(10)
+        self._badge_x, self._badge_cy = x, cy
+        self._badge_col = col(x)
+        x += px(160)  # nhãn bản + số phiên bản (vẽ ở _paint_badge)
+        step = Stepper(cv, ["Chọn người nhận", "Soạn & gửi"], current=0, bg=col(x + px(80)))
+        cv.create_window(x, cy, window=step, anchor="w")
+        right = tk.Frame(cv, bg=C["head_r"])
+        ttk.Button(right, text="ⓘ  Hỗ trợ", style="Head.TButton", command=lambda: AboutWindow(self)).pack(side="right")
+        self.lic_box = tk.Frame(right, bg=C["head_r"])
+        self.lic_box.pack(side="right", padx=px(8))
+        rid = cv.create_window(0, cy, window=right, anchor="e")
+        cv.bind("<Configure>", lambda e: cv.coords(rid, e.width - px(18), cy), add="+")
+        self.edition_badge = None
+        self.update_bar = tk.Frame(self)  # v1.10: thanh "Có phiên bản mới" (ẩn khi không có)
+
+    def _paint_badge(self, pro):
+        import kinh
+        cv = self._head
+        cv.delete("badge")
+        txt = "PRO" if pro else "STANDARD"
+        fill, fg = (C["gold_soft"], C["gold"]) if pro else ("#FFFFFF", "#4A5566")
+        from tkinter import font as tkfont
+        w = tkfont.Font(font=font(8, "bold")).measure(txt) + px(18)
+        self._badge_img = kinh.rrect(w, px(22), px(11), fill, self._badge_col, border="#E4E2F2" if not pro else "#EFC655",
+                                     master=self)
+        cv.create_image(self._badge_x, self._badge_cy, image=self._badge_img, anchor="w", tags="badge")
+        cv.create_text(self._badge_x + w / 2, self._badge_cy, text=txt, fill=fg, font=font(8, "bold"), tags="badge")
+        cv.create_text(self._badge_x + w + px(8), self._badge_cy, text=f"v{APP_VERSION}", anchor="w", fill=C["muted"],
+                       font=font(9), tags="badge")
+        self._badge_text = txt
+
+    def _build_welcome(self, master):
+        import kinh
+        small = self.winfo_screenheight() < 900  # laptop 1366x768: thu gọn
+        outer, f = card(master, pad=12 if small else 28)
+        box = ttk.Frame(f, style="Card.TFrame")
+        box.pack(expand=True)  # tự căn giữa theo chiều dọc và ngang
+        ic = px(48 if small else 64)
+        self._wel_icon = kinh.rrect(ic, ic, ic * 0.31, C["accent_soft"], C["surface"], master=self)
+        tk.Label(box, image=self._wel_icon, text="📨", compound="center", bg=C["surface"], font=font(17 if small else 22)
+                 ).pack()
+        ttk.Label(box, text="Bắt đầu gửi tin cho khách hàng", style="CardTitle.TLabel",
+                  font=font(14 if small else 16, "bold")).pack(pady=(px(8 if small else 14), px(4)))
+        ttk.Label(box, text="Ba bước đơn giản — ứng dụng tự ghép nhóm Zalo, tự đính kèm hóa đơn và chống gửi trùng.",
+                  style="CardMuted.TLabel").pack()
+        row = ttk.Frame(box, style="Card.TFrame")
+        row.pack(pady=(px(12 if small else 22), 0))
+        steps = (("1", "Chọn file Excel", "File khách hàng hoặc file công nợ của kế toán", "Chọn file…",
+                  self.open_file, True),
+                 ("2", "Chọn thư mục PDF", "Hóa đơn PDF / ảnh đặt tên theo khách hoặc Số Dropbox", "Chọn thư mục…",
+                  self.pick_pdf_dir, False),
+                 ("3", "Ghép Zalo & gửi", "Kiểm tra lại từng khách rồi bấm Gửi — có chế độ chạy thử", None, None, False))
+        self._wel_nums = []
+        for n, title, desc, btn, cmd, main in steps:
+            t = tile(row, pad=12 if small else 16)
+            t.pack(side="left", padx=px(8), fill="y")
+            img = kinh.circle(px(28), C["accent"] if main else "#DCE4F2", C["subtle"], master=self)
+            self._wel_nums.append(img)
+            tk.Label(t, image=img, text=n, compound="center", bg=C["subtle"], fg="#FFFFFF" if main else C["accent_dark"],
+                     font=font(10, "bold")).pack(anchor="w")
+            ttk.Label(t, text=title, style="TileTitle.TLabel").pack(anchor="w", pady=(px(6 if small else 10), px(2)))
+            ttk.Label(t, text=desc, style="TileMuted.TLabel", wraplength=px(210)).pack(anchor="w")
+            if btn:
+                ttk.Button(t, text=btn, style="TileAccent.TButton" if main else "Tile.TButton",
+                           command=cmd).pack(anchor="w", pady=(px(8 if small else 14), 0))
+            else:
+                ttk.Label(t, text="Sau khi có file sẽ hiện bảng khách", style="TileMuted.TLabel"
+                          ).pack(anchor="w", pady=(px(10 if small else 18), px(4)))
+        return outer
+
+    def _show_table(self):
+        if self.welcome.winfo_manager():
+            self.welcome.pack_forget()
+        if not self.tbl_card.winfo_manager():
+            self.tbl_card.pack(fill="both", expand=True, pady=(px(6), 0))
+        self._cfg_anchor = self.tbl_card
 
     # --- v1.13: các phần giao diện mới của Bước 1 ---
     def toggle_cfg(self, show=None):
@@ -1428,6 +1701,7 @@ class App(tk.Tk):
                                     + (f"  ·  đến ngày {meta['den_ngay']}" if meta.get("den_ngay") else "")
                                     + ("  ·  mở lại lần trước" if auto else ""))
         self.file_btn.configure(text="Đổi file…", style="TButton")
+        self._show_table()
         self.excel_path = path
         self.status_filter = "all"
         self.cust_table.row_filter = self._row_shown
@@ -1551,13 +1825,10 @@ class App(tk.Tk):
         for w in self.lic_box.winfo_children():
             w.destroy()
         L = lic.get()
-        if hasattr(self, "edition_badge"):
-            if L.is_pro:
-                self.edition_badge.configure(text="PRO", bg=C["gold_soft"], fg=C["gold"])
-            else:
-                self.edition_badge.configure(text="STANDARD", bg="#EEF1F6", fg="#4A5566")
+        if hasattr(self, "_badge_x"):
+            self._paint_badge(L.is_pro)
         if not L.is_pro:
-            ttk.Button(self.lic_box, text="⭐  Nâng cấp PRO", style="Pro.TButton",
+            ttk.Button(self.lic_box, text="⭐  Nâng cấp PRO", style="HeadPro.TButton",
                        command=lambda: UpgradeWindow(self)).pack()
             return
         exp = L.info.get("expires")
@@ -1567,7 +1838,7 @@ class App(tk.Tk):
                       activebackground="#CA6F1E", activeforeground="#FFFFFF", relief="flat", font=font(9, "bold"),
                       padx=px(10), pady=px(3), bd=0, cursor="hand2", command=lambda: UpgradeWindow(self)).pack()
         else:  # đã là PRO: chỉ là nhãn mờ, không còn mời nâng cấp
-            tk.Label(self.lic_box, text=f"PRO · {L.expiry_text()}", bg=C["surface"], fg=C["muted"],
+            tk.Label(self.lic_box, text=f"PRO · {L.expiry_text()}", bg=C["head_r"], fg=C["muted"],
                      font=font(9)).pack()
 
     def open_match_window(self):
