@@ -1,4 +1,4 @@
-# Hướng dẫn: Gửi tin nhắn Zalo tự động – v1.13.2
+# Hướng dẫn: Gửi tin nhắn Zalo tự động – v1.14
 
 > Bản dễ đọc có hình minh họa: mở file **`HUONG DAN SU DUNG.html`** ở thư mục cài.
 
@@ -13,7 +13,8 @@ Tác giả: **Nguyễn Công Trung** — Congtrung127@gmail.com
 - Từ v1.13.2 ứng dụng tự xử lý (nhờ Windows xác minh / dùng bộ chứng chỉ chuẩn; luôn kiểm chữ ký số + SHA-256).
 - Bản cũ hơn: cài tay bản mới — vào https://github.com/NCTNCHQ/ZaloSender/releases/latest bằng trình duyệt, tải file zip, giải nén vào thư mục không dấu (vd `C:\ZaloSender`), chạy `1-CAI DAT (bam dup vao day).bat`. Dữ liệu được giữ nguyên.
 
-## ✨ Giao diện từ v1.13 (nút ở đâu?)
+## ✨ Giao diện từ v1.13 / v1.14 (nút ở đâu?)
+- Lần đầu mở (chưa có file): **màn hình chào** có 3 ô bước, bấm **Chọn file…** / **Chọn thư mục…** ngay tại đó.
 - **Bước 1**: ô **📄 File Excel** → nút **Chọn file…**; ô **📁 Thư mục PDF** → nút **Chọn thư mục…**; ô **Tháng gửi** bên phải.
 - **⚙ Cột dữ liệu ▸**: các ô chọn cột (Tên, Mã KH, Số Dropbox, Số tiền, SĐT, Tên Zalo, PDF riêng, Sheet). Ứng dụng tự nhận nên mục này thu gọn; tự mở ra khi không nhận được cột.
 - Các nút **Tất cả / ✓ Sẵn sàng / ! Cần xử lý / Đã gửi** phía trên bảng: bấm để lọc nhanh.

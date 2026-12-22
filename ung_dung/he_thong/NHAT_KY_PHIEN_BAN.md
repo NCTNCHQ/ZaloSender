@@ -6,6 +6,18 @@ Từ v1.9, ứng dụng có **2 bản**:
 
 Mỗi thay đổi được ghi rõ thuộc **[Cả 2 bản]**, **[Standard]** hay **[PRO]**.
 
+## v1.14 — 22/12/2026
+**[Cả 2 bản] Giao diện "kính mềm" (lấy cảm hứng Liquid Glass) — mềm mại, có chiều sâu, đầy đủ chức năng như cũ**
+- **Bo góc tròn** cho mọi ô, bảng, ô nhập; **bóng đổ mềm** và viền sáng mảnh — các ô như tấm kính nổi trên nền xanh tím nhạt.
+- **Nút bo tròn**: nút chính xanh có ánh bóng, nút phụ trắng viền nhạt; nút lọc nhanh dạng viên thuốc; thanh cuộn mảnh bo tròn.
+- **Thanh tiêu đề dạng dải kính chuyển màu** (xanh trời → tím nhạt) ở màn hình chính và Bước 2; nhãn STANDARD / PRO dạng viên thuốc.
+- **Thanh thẻ dạng viên thuốc trượt** kiểu iOS (Khách hàng / Nhóm Zalo / Bạn bè Zalo).
+- **Màn hình chào** khi chưa chọn file: 3 ô bước (Chọn file Excel → Chọn thư mục PDF → Ghép Zalo & gửi), bấm được ngay.
+- **Màn hình lớn (1920)**: chữ to hơn một cỡ, khoảng cách thoáng hơn; laptop 1366 tự thu gọn cho vừa.
+- Thanh **"Có phiên bản mới"** bo góc cùng phong cách.
+- Hình bo tròn được ứng dụng tự vẽ khi mở (`kinh.py`), **không cài thêm thư viện**.
+- **Không đổi** logic gửi và các chốt an toàn.
+
 ## v1.13.2 — 22/12/2026
 **[Cả 2 bản] Sửa lỗi: "Không kiểm tra được bản mới … CERTIFICATE_VERIFY_FAILED"**
 - Gặp trên máy Windows thiếu chứng chỉ gốc (trình duyệt vẫn vào GitHub bình thường vì dùng danh sách riêng), hoặc mạng / phần mềm kiểm soát HTTPS.

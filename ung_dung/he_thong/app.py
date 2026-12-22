@@ -331,6 +331,8 @@ def apply_glass(root, st):
                             ("Head.TButton", "ghost", C["head_r"]), ("HeadPro.TButton", "pro", C["head_r"])):
         make_button_style(st, style, kind, on, m)
     st.configure("Accent.TButton", padding=(px(18), px(7)))
+    make_button_style(st, "Small.TButton", "sec", sf, m)
+    st.configure("Small.TButton", padding=(px(10), px(5)))
     st.configure("TileAccent.TButton", padding=(px(16), px(6)))
     # ô nhập / ô chọn bo góc 8
     fr = px(8)
@@ -350,11 +352,8 @@ def apply_glass(root, st):
     st.configure("TCombobox", padding=(px(8), px(4)), arrowsize=px(12), arrowcolor=C["muted"], background=sf,
                  lightcolor=sf, darkcolor=sf, bordercolor=sf, relief="flat", fieldbackground=sf)
     st.map("TCombobox", background=[("active", sf), ("pressed", sf)], arrowcolor=[("active", C["accent"])])
-    st.layout("TSpinbox", [("Round.field", {"sticky": "nsew", "children": [
-        ("Spinbox.uparrow", {"side": "top", "sticky": "e"}), ("Spinbox.downarrow", {"side": "bottom", "sticky": "e"}),
-        ("Spinbox.padding", {"sticky": "nswe", "children": [("Spinbox.textarea", {"sticky": "nswe"})]})]})])
-    st.configure("TSpinbox", padding=(px(8), px(3)), arrowcolor=C["muted"], background=sf, lightcolor=sf, darkcolor=sf,
-                 bordercolor=sf, fieldbackground=sf)
+    st.configure("TSpinbox", padding=(px(6), px(3)), arrowcolor=C["muted"], background=sf, lightcolor=sf, darkcolor=sf,
+                 bordercolor=C["border_strong"], fieldbackground=sf, arrowsize=px(10))
     # thanh cuộn mảnh, con trượt bo tròn
     tr = px(4)
     for orient, w_, h_ in (("Vertical", 2 * tr + 2, 4 * tr), ("Horizontal", 4 * tr, 2 * tr + 2)):
@@ -372,6 +371,17 @@ def apply_glass(root, st):
                  padding=(px(8), px(8)))
     st.map("Treeview", background=[("selected", "#E1ECFF")])
     st.configure("Horizontal.TProgressbar", thickness=px(8))
+    # thanh thông báo bo góc: "Note" (có bản mới, vàng nhạt) / "Alert" (bắt buộc cập nhật, đỏ nhạt)
+    nr = px(12)
+    for name, fill, line, fg in (("Note", "#FFF6D8", "#F1D88A", "#7A5A00"), ("Alert", "#FDECEA", "#F2B5AE", "#B42318")):
+        img = kinh.rrect(2 * nr + 4, 2 * nr + 4, nr, fill, bg, border=line, master=m)
+        _img_element(st, name + ".card", {"": img}, border=nr + 1)
+        st.layout(name + ".TFrame", [(name + ".card", {"sticky": "nsew"})])
+        st.configure(name + ".TFrame", background=bg)
+        st.configure(name + ".TLabel", background=fill, foreground=fg, font=font(10, "bold"))
+        make_button_style(st, name + "Accent.TButton", "accent", fill, m)
+        make_button_style(st, name + "Btn.TButton", "sec", fill, m)
+        make_button_style(st, name + "Ghost.TButton", "ghost", fill, m)
     st.configure("Bare.TNotebook", bordercolor=bg, lightcolor=bg, darkcolor=bg, background=bg)
     st.layout("Bare.TNotebook", [("Notebook.client", {"sticky": "nsew"})])
 
@@ -1275,28 +1285,26 @@ class App(tk.Tk):
         import updater
         if not data or not updater.is_newer(data.get("version")):
             return
-        bar = self.update_bar
-        for w in bar.winfo_children():
-            w.destroy()
         req = bool(data.get("required"))
-        bg = "#FDECEA" if req else "#FFF4CE"
-        bar.configure(bg=bg, highlightbackground="#E0B400" if not req else "#C0392B", highlightthickness=1)
+        kind = "Alert" if req else "Note"
+        try:
+            self.update_bar.destroy()
+        except Exception:
+            pass
+        bar = self.update_bar = ttk.Frame(self, style=kind + ".TFrame", padding=(px(16), px(8), px(10), px(8)))
         notes = (data.get("notes") or "").strip().splitlines()
-        tk.Label(bar, bg=bg, font=font(10, "bold"), fg="#C0392B" if req else "#7A5A00",
-                 text=("⛔ BẮT BUỘC cập nhật" if req else "🔔 Có phiên bản mới") + f" v{data['version']}"
-                      + (f" — {notes[0][:70]}" if notes else "")).pack(side="left", padx=10, pady=6)
-        tk.Button(bar, text="⬇ Cập nhật ngay", bg="#0068FF", fg="#FFFFFF", activebackground="#0050C8",
-                  relief="flat", font=font(9, "bold"), padx=px(10), cursor="hand2",
-                  command=lambda: self.start_update(data)).pack(side="right", padx=6, pady=4)
-        tk.Button(bar, text="Xem có gì mới", relief="flat", bg="#FFFFFF", padx=8, cursor="hand2",
-                  command=lambda: messagebox.showinfo(f"Có gì mới trong v{data['version']}",
-                                                      data.get("notes") or "(không có ghi chú)", parent=self)
-                  ).pack(side="right", padx=2)
+        ttk.Label(bar, style=kind + ".TLabel",
+                  text=("⛔  BẮT BUỘC cập nhật" if req else "🔔  Có phiên bản mới") + f" v{data['version']}"
+                       + (f"  —  {notes[0].lstrip('•- ')[:70]}" if notes else "")).pack(side="left")
+        ttk.Button(bar, text="⬇  Cập nhật ngay", style=kind + "Accent.TButton",
+                   command=lambda: self.start_update(data)).pack(side="right")
+        ttk.Button(bar, text="Xem có gì mới", style=kind + "Btn.TButton",
+                   command=lambda: messagebox.showinfo(f"Có gì mới trong v{data['version']}",
+                                                       data.get("notes") or "(không có ghi chú)", parent=self)
+                   ).pack(side="right", padx=px(6))
         if not req:
-            tk.Button(bar, text="Để sau", relief="flat", bg=bg, padx=8, cursor="hand2",
-                      command=bar.pack_forget).pack(side="right", padx=2)
-        if not bar.winfo_ismapped():
-            bar.pack(fill="x", padx=px(18), pady=(px(8), 0), before=self.tabbar)
+            ttk.Button(bar, text="Để sau", style=kind + "Ghost.TButton", command=bar.pack_forget).pack(side="right")
+        bar.pack(fill="x", padx=px(18), pady=(px(10), 0), before=self.tabbar)
 
     def force_update(self, data):
         if messagebox.askyesno("Bắt buộc cập nhật", f"Bản v{data['version']} là bản BẮT BUỘC (sửa lỗi quan trọng).\n"
@@ -1503,7 +1511,7 @@ class App(tk.Tk):
         rid = cv.create_window(0, cy, window=right, anchor="e")
         cv.bind("<Configure>", lambda e: cv.coords(rid, e.width - px(18), cy), add="+")
         self.edition_badge = None
-        self.update_bar = tk.Frame(self)  # v1.10: thanh "Có phiên bản mới" (ẩn khi không có)
+        self.update_bar = ttk.Frame(self)  # v1.10: thanh "Có phiên bản mới" (ẩn khi không có)
 
     def _paint_badge(self, pro):
         import kinh
@@ -2202,15 +2210,21 @@ class ComposeWindow(tk.Toplevel):
         ts = self.app.tstore
         n = Counter(t["kind"] for t in self.targets)
         # --- Thanh tiêu đề: bước 2 | số người nhận ---
-        head = tk.Frame(self, bg=C["surface"])
+        import kinh
+        hh = px(56)
+        head = tk.Canvas(self, height=hh, highlightthickness=0, bd=0, bg=C["head_l"])
         head.pack(fill="x")
-        hin = tk.Frame(head, bg=C["surface"])
-        hin.pack(fill="x", padx=px(18), pady=px(10))
-        Stepper(hin, ["Chọn người nhận", "Soạn & gửi"], current=1).pack(side="left")
+        sw = max(self.winfo_screenwidth(), 800)
+        self._head_img = kinh.hgradient(sw, hh, C["head_l"], C["head_r"], master=self)
+        head.create_image(0, 0, image=self._head_img, anchor="nw")
+        head.create_line(0, hh - 1, sw, hh - 1, fill="#DCE3F0")
+        step = Stepper(head, ["Chọn người nhận", "Soạn & gửi"], current=1,
+                       bg=kinh.color_at(C["head_l"], C["head_r"], px(120) / sw))
+        head.create_window(px(20), hh // 2, window=step, anchor="w")
         who = "  ·  ".join(f"{v} {k.lower()}" for k, v in (("Khách hàng", n["Khách hàng"]), ("Nhóm", n["Nhóm"]),
                                                           ("Bạn bè", n["Bạn bè"])) if v)
-        tk.Label(hin, text=f"Gửi cho  {who}", bg=C["surface"], fg=C["text"], font=font(10, "bold")).pack(side="right")
-        hsep(self)
+        wid = head.create_text(0, hh // 2, text=f"Gửi cho  {who}", anchor="e", fill=C["text"], font=font(10, "bold"))
+        head.bind("<Configure>", lambda e: head.coords(wid, e.width - px(20), hh // 2), add="+")
 
         # --- Thanh hành động (dưới cùng) ---
         bottom = tk.Frame(self, bg=C["surface"])
@@ -2256,7 +2270,7 @@ class ComposeWindow(tk.Toplevel):
                         command=lambda: (self.update_preview(), self._opt_summary())).pack(side="left")
         for v in (self.dmin, self.dmax):
             v.trace_add("write", lambda *_: self._opt_summary())
-        self.log_card, logf = card(low, pad=0)
+        self.log_card, logf = card(low, pad=4)
         self.log_card.pack(fill="x", pady=(px(6), 0))
         self.log_box = tk.Text(logf, height=3 if small else 5, font=("Consolas", 9), state="disabled", relief="flat",
                                bd=0, bg=C["surface"], fg="#3A4554", padx=px(10), pady=px(6), highlightthickness=0)
@@ -2278,10 +2292,10 @@ class ComposeWindow(tk.Toplevel):
         r1 = ttk.Frame(left, style="Card.TFrame")
         r1.pack(fill="x")
         ttk.Label(r1, text="Mẫu tin", style="CardMuted.TLabel").pack(side="left")
-        self.tpl_cb = ttk.Combobox(r1, state="readonly", width=24)
+        self.tpl_cb = ttk.Combobox(r1, state="readonly", width=20)
         self.tpl_cb.pack(side="left", padx=px(8))
         self.tpl_cb.bind("<<ComboboxSelected>>", lambda e: self.choose_template())
-        ttk.Button(r1, text="💾  Lưu", command=self.tpl_save).pack(side="left")
+        ttk.Button(r1, text="💾 Lưu", command=self.tpl_save, style="Small.TButton").pack(side="left")
         self.tpl_btn = ttk.Button(r1, text="⋯", width=3, style="CardGhost.TButton", command=self.tpl_menu)
         self.tpl_btn.pack(side="left", padx=px(4))
         self.restore_btn = ttk.Button(r1, command=self.reset_template)  # nằm trong menu ⋯, không hiện
