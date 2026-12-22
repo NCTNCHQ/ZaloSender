@@ -6,6 +6,27 @@ Từ v1.9, ứng dụng có **2 bản**:
 
 Mỗi thay đổi được ghi rõ thuộc **[Cả 2 bản]**, **[Standard]** hay **[PRO]**.
 
+## v1.13 — 22/12/2026
+**[Cả 2 bản] Giao diện mới: gọn, sáng, tối giản nút — đầy đủ chức năng như cũ**
+- Một màu nhấn duy nhất (xanh Zalo), nền sáng, thẻ trắng viền mảnh. Mỗi màn hình chỉ có **1 nút chính** màu xanh.
+- **Thanh tiêu đề**: tên ứng dụng, nhãn **STANDARD / PRO**, phiên bản, thanh bước **① Chọn người nhận → ② Soạn & gửi**, nút **Nâng cấp PRO** (Standard) và **ⓘ Hỗ trợ**.
+- Thẻ **Khách hàng / Nhóm Zalo / Bạn bè Zalo** kiểu gạch chân (thẻ Bạn bè có 🔒 ở Standard).
+- **Bước 1**:
+  - Ô **📄 File Excel** (tên file, số dòng, số khách còn nợ, đến ngày) và ô **📁 Thư mục PDF** (tên thư mục, số file).
+  - 8 ô chọn cột gom vào **⚙ Cột dữ liệu** (thu gọn, có dòng "Tự nhận: …"); **tự mở** khi không nhận được cột hoặc chọn nhầm cột SĐT.
+  - Nút lọc nhanh **Tất cả / ✓ Sẵn sàng / ! Cần xử lý / Đã gửi**.
+  - **🔍 Tìm nhanh**, **Chọn ▾** (chọn / bỏ chọn tất cả), **🔗 Ghép Zalo** (hiện số khách cần xác nhận, màu cam).
+  - Nút **⋯**: Đặt lại trạng thái "Chưa gửi", Xuất danh sách cần xử lý, Hiện cả khách đã hết nợ, Chỉnh cột dữ liệu.
+  - Bảng dòng cao hơn, có sọc nhạt; nhóm "Xử lý" hiện chữ mờ. Thanh dưới: "Đã chọn …" và nút **Tiếp tục: Soạn tin →**.
+- **Bước 2**: soạn tin bên trái, xem trước bên phải.
+  - Ô **Mẫu tin** + **💾 Lưu**; Tạo mới / Đổi tên / Đặt mặc định / Xóa / Khôi phục trong nút **⋯** (vẫn khóa 🔒 ở Standard).
+  - **{ } Chèn trường ▾** dạng menu. **⚙ Tùy chọn gửi** thu gọn, dòng tóm tắt báo màu cam khi đang **Chạy thử** hoặc tắt kiểm tra tên.
+  - Thanh dưới: **← Bước 1**, tiến độ, **Dừng**, nút chính **Kiểm tra & gửi →** (đổi thành **Chạy thử →** khi bật chạy thử).
+- Cửa sổ **Ghép Zalo**, **Kiểm tra trước khi gửi**, **Nâng cấp PRO**, **Hỗ trợ**, **Cập nhật** làm lại cùng phong cách.
+- Mở ứng dụng ở chế độ **phóng to**; kích thước tự giãn theo độ phóng màn hình Windows (125%, 150%) để chữ và nút cân đối.
+- **Không đổi** logic gửi và các chốt an toàn (tên khớp hoàn toàn, kiểm tra tiêu đề khung chat, đối chiếu nội dung, chống gửi trùng, bỏ qua khi thiếu PDF / dữ liệu, chặn nhóm "Xử lý").
+- File **HUONG DAN SU DUNG.html** và HUONG_DAN.md cập nhật theo giao diện mới (ảnh minh họa dùng dữ liệu giả).
+
 ## v1.12 — 08/12/2026
 **[Cả 2 bản] Đặt lại "Chưa gửi" cho nhiều khách cùng lúc**
 - Nút **"↺ Đặt lại: Chưa gửi ▾"** (hoặc bấm chuột phải vào bảng) có 3 lựa chọn:

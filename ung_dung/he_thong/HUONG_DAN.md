@@ -1,24 +1,33 @@
-# Hướng dẫn: Gửi tin nhắn Zalo tự động – v1.11
+# Hướng dẫn: Gửi tin nhắn Zalo tự động – v1.13
 
 > Bản dễ đọc có hình minh họa: mở file **`HUONG DAN SU DUNG.html`** ở thư mục cài.
 
 Tác giả: **Nguyễn Công Trung** — Congtrung127@gmail.com
 
+## ✨ Giao diện từ v1.13 (nút ở đâu?)
+- **Bước 1**: ô **📄 File Excel** → nút **Chọn file…**; ô **📁 Thư mục PDF** → nút **Chọn thư mục…**; ô **Tháng gửi** bên phải.
+- **⚙ Cột dữ liệu ▸**: các ô chọn cột (Tên, Mã KH, Số Dropbox, Số tiền, SĐT, Tên Zalo, PDF riêng, Sheet). Ứng dụng tự nhận nên mục này thu gọn; tự mở ra khi không nhận được cột.
+- Các nút **Tất cả / ✓ Sẵn sàng / ! Cần xử lý / Đã gửi** phía trên bảng: bấm để lọc nhanh.
+- Nút **Chọn ▾**: chọn tất cả (đang hiển thị) / bỏ chọn tất cả.
+- Nút **⋯**: Đặt lại trạng thái "Chưa gửi", Xuất danh sách cần xử lý, Hiện cả khách đã hết nợ, Chỉnh cột dữ liệu.
+- **Bước 2**: soạn tin bên trái, xem trước bên phải. Quản lý mẫu tin ở nút **⋯** cạnh ô Mẫu tin; **{ } Chèn trường ▾**; thời gian nghỉ, Chạy thử, kiểm tra tên ở **⚙ Tùy chọn gửi ▸**.
+- Nút **ⓘ Hỗ trợ** (góc phải trên): giới thiệu, kiểm tra cập nhật, thư mục dữ liệu, gửi email hỗ trợ.
+
 ## 🔄 Cập nhật phiên bản mới
 - Có bản mới, phía trên cửa sổ hiện thanh **"🔔 Có phiên bản mới"**. Bấm **⬇ Cập nhật ngay**: ứng dụng tự tải, tự cài rồi tự mở lại.
-- Kiểm tra bằng tay: **ℹ Giới thiệu & Hỗ trợ → 🔄 Kiểm tra cập nhật**.
+- Kiểm tra bằng tay: **ⓘ Hỗ trợ → 🔄 Kiểm tra cập nhật**.
 - Dữ liệu và Key PRO được giữ nguyên. Nếu bản mới lỗi, ứng dụng tự quay về bản cũ.
 - Các bản phát hành: https://github.com/NCTNCHQ/ZaloSender/releases
 
 ## 📑 Gửi công nợ theo file của kế toán (v1.11)
 - Chọn file **Tổng hợp công nợ phải thu khách hàng**. Ứng dụng chỉ dùng 3 cột: **Mã khách hàng**, **Dư Nợ cuối kỳ (Số tiền)**, **Số Dropbox**. Cột tên khách chỉ để hiển thị.
 - Ứng dụng tự bỏ các dòng tiêu đề công ty và dòng "Tổng cộng". **Đến ngày** được lấy từ dòng "Từ ngày … đến ngày …".
-- Chỉ hiện và tự tích **khách còn nợ** (số tiền > 0). Ô **"Hiện cả khách đã hết nợ"** dùng để xem tất cả.
+- Chỉ hiện và tự tích **khách còn nợ** (số tiền > 0). Nút **⋯ → "Hiện cả khách đã hết nợ"** dùng để xem tất cả.
 - **Ghép nhóm theo Số Dropbox**: đúng mã và chỉ có 1 nhóm thì tự ghép. Nhiều nhóm cùng mã, hoặc cùng số nhưng khác đuôi (rs/ns/ms), thì bạn chọn 1 lần ở **🔗 Ghép Zalo** và ứng dụng ghi nhớ.
 - **Nhóm có chữ "Xử lý" là nhóm nội bộ: không bao giờ ghép, không bao giờ gửi.** Tin đi vào nhóm "Kế toán" của khách.
 - **PDF** đặt tên theo "Số Dropbox + tên công ty", ví dụ `12. An Bình Xanh.pdf`. File chưa chắc chắn thì chọn tay ở **🔗 Ghép Zalo → Chọn file PDF...** (được ghi nhớ).
 - Mẫu tin có sẵn **"AONE – Công nợ"** với trường **{Đến ngày}** và **{Số tiền}**. Bản PRO: bấm chuột phải vào khách để chọn **mẫu tin riêng** cho khách đó.
-- Nút **📤 DS cần xử lý** xuất file Excel gồm các khách chưa gửi được và lý do, để gửi kế toán.
+- Nút **⋯ → 📤 Xuất danh sách cần xử lý** xuất file Excel gồm các khách chưa gửi được và lý do, để gửi kế toán.
 
 ## 🔑 Bản Standard và bản PRO
 - Cài đặt xong, ứng dụng chạy ở bản **Standard**. Tiêu đề cửa sổ ghi "Standard v<số phiên bản>".
@@ -44,7 +53,7 @@ Tác giả: **Nguyễn Công Trung** — Congtrung127@gmail.com
 - **Chuyển sang máy khác**: chép thư mục `ZaloSender` sang `%APPDATA%` của máy mới. Riêng Key PRO thì cần **Key mới**, vì Mã máy thay đổi.
 
 ## 🖱 Sắp xếp và lọc ở thẻ Nhóm / Bạn bè
-Bấm **chuột phải** vào bảng, hoặc bấm nút **"☰ Sắp xếp / Lọc"**. Khi đang lọc, phía trên bảng hiện dòng **"Đang xem: …"**; bấm **"✖ Bỏ lọc"** để xem lại tất cả.
+Bấm **chuột phải** vào bảng, hoặc bấm nút **"Sắp xếp · Lọc · Xuất ▾"**. Khi đang lọc, phía trên bảng hiện dòng **"Đang xem: …"**; bấm **"✖ Bỏ lọc"** để xem lại tất cả.
 
 
 ## ⭐ Quy trình gửi đề nghị thanh toán hằng tháng
@@ -59,8 +68,8 @@ Bấm **chuột phải** vào bảng, hoặc bấm nút **"☰ Sắp xếp / L�
 **Lần đầu (thiết lập một lần):**
 1. Thẻ **Nhóm Zalo**: bấm **"Lấy danh sách nhóm từ Zalo"**. Không cần tích gì ở thẻ này.
 2. Thẻ **Khách hàng**:
-   - Bấm **"📂 Chọn file Excel"**.
-   - Bấm **"📁 Chọn thư mục PDF"**.
+   - Ở ô **📄 File Excel** bấm **"Chọn file…"**.
+   - Ở ô **📁 Thư mục PDF** bấm **"Chọn thư mục…"**.
 3. Bảng hiện ngay **Số tiền, File PDF, Nhóm Zalo, Trạng thái** của từng khách. Bấm vào tên khách để xem trước tin nhắn; chữ **đỏ** là phần thay đổi theo khách.
 
 **Khi tên trong Excel KHÁC tên nhóm Zalo** (ví dụ Excel "99rs. công ty TNN 1 thành viên", Zalo "99rs. công ty Anh TRUNG"):
@@ -71,11 +80,11 @@ Bấm **chuột phải** vào bảng, hoặc bấm nút **"☰ Sắp xếp / L�
 - File PDF có thể đặt theo **mã Dropbox**, ví dụ `99rs.pdf`.
 
 **Thẻ Nhóm Zalo:**
-- **Bấm chuột phải** vào bảng (hoặc nút **☰ Sắp xếp / Lọc**) để chọn Sắp xếp (Số đầu tên / Thành viên / A → Z) và Hiển thị.
+- **Bấm chuột phải** vào bảng (hoặc nút **Sắp xếp · Lọc · Xuất ▾**) để chọn Sắp xếp (Số đầu tên / Thành viên / A → Z) và Hiển thị.
 - **"📤 Xuất ra Excel"** để lưu danh sách nhóm đang hiển thị.
 
 **Mẫu tin nhắn (Bước 2):**
-- Chọn mẫu ở ô **"Mẫu tin nhắn"**. Có thể **Tạo mới**, **Lưu**, **Đổi tên**, **Xóa**, **Đặt mặc định ⭐**.
+- Chọn mẫu ở ô **"Mẫu tin"**. Nút **💾 Lưu** ở ngay cạnh; **Tạo mới**, **Đổi tên**, **Xóa**, **Đặt mặc định ⭐**, **Khôi phục** nằm trong nút **⋯**.
 - **"↺ Khôi phục mẫu '…'"**: bỏ phần sửa chưa lưu, trả về nội dung đã lưu của mẫu đang chọn.
 - Mẫu thông báo chung (không có số tiền) nên dùng trường **{Tên Zalo}**, ví dụ: `Kính gửi {Tên Zalo}, công ty nghỉ lễ 2/9.`
 
@@ -90,18 +99,18 @@ Bấm **chuột phải** vào bảng, hoặc bấm nút **"☰ Sắp xếp / L�
 2. Mở ứng dụng. File Excel lần trước **tự mở lại**, tất cả khách **tự được tích chọn**.
    - Xem cột **Trạng thái**.
    - Bấm vào vài khách để kiểm tra tin nhắn.
-   - Bấm **Tiếp tục**.
+   - Bấm **Tiếp tục: Soạn tin →**.
 3. Kiểm tra ô **Tháng**: ứng dụng tự điền tháng trước, ví dụ `10/2026`.
-4. Bấm **"🔎 Kiểm tra & gửi"** để mở **bảng kiểm tra**:
+4. Bấm **"Kiểm tra & gửi →"** để mở **bảng kiểm tra**:
    - Dòng **đỏ** sẽ bị bỏ qua, kèm lý do: thiếu PDF, thiếu số tiền, không thấy nhóm…
    - Dòng **xanh** sẵn sàng gửi.
    - Ứng dụng cũng cảnh báo các file PDF **không khớp với ai**.
-5. Bấm **"🚀 Bắt đầu gửi"**. Mỗi khách nhận **tin nhắn trước, PDF sau**.
+5. Bấm **"Bắt đầu gửi →"**. Mỗi khách nhận **tin nhắn trước, PDF sau**.
    - Ứng dụng **dán** tin nhắn vào Zalo và **đối chiếu từng dòng** trước khi gửi. Thiếu dòng thì không gửi.
    - Cột **"Gửi"** ở Bước 1 ghi **✅ Đã gửi + giờ gửi**. Bấm gửi lại thì những khách đã gửi **tự bỏ qua**, không gửi trùng.
-   - Muốn gửi lại: bấm **"↺ Đặt lại: Chưa gửi ▾"** rồi chọn: **các dòng đang chọn** (giữ Ctrl / Shift để chọn nhiều dòng), **các khách đang tích ☑**, hoặc **toàn bộ khách đã gửi** trong tháng.
+   - Muốn gửi lại: ở Bước 1 bấm **⋯ → "↺ Đặt lại trạng thái 'Chưa gửi'"** (hoặc chuột phải vào bảng) rồi chọn: **các dòng đang chọn** (giữ Ctrl / Shift để chọn nhiều dòng), **các khách đang tích ☑**, hoặc **toàn bộ khách đã gửi** trong tháng.
    - Trong lúc gửi, nội dung bạn đã sao chép (Ctrl+C) trước đó sẽ bị thay.
-6. Xem kết quả: ℹ Giới thiệu → 📂 Mở thư mục dữ liệu → `ket_qua\`.
+6. Xem kết quả: ⓘ Hỗ trợ → 📂 Thư mục dữ liệu → `ket_qua\`.
 
 > Nếu tham gia thêm nhóm mới, hãy bấm lại **"Lấy danh sách nhóm từ Zalo"** trước khi gửi.
 
@@ -125,30 +134,30 @@ Có 2 thẻ. Bạn chọn người nhận ở một thẻ hoặc cả hai.
 
 | Ô chọn | Ý nghĩa |
 |---|---|
-| Cột SĐT | Số điện thoại. Viết kiểu nào cũng được: `0912…`, `+84 912…`, `912…` |
+| Cột SĐT (trong ⚙ Cột dữ liệu) | Số điện thoại. Viết kiểu nào cũng được: `0912…`, `+84 912…`, `912…` |
 | Cột tên khách | Tên hiển thị trong nhật ký và báo cáo |
 | Cột tên Zalo / tên nhóm | Dùng cho dòng **không có SĐT**: ứng dụng tìm theo tên này, và tên phải **trùng khớp hoàn toàn** |
 | Cột file PDF riêng | Tên file PDF riêng của khách, ví dụ `HD001.pdf`. Nhiều file thì cách nhau bằng `;`. Ghi tên **không có đuôi** (ví dụ `HD001`) thì gửi mọi file PDF / ảnh `HD001.pdf`, `HD001_2.pdf`, `HD001.jpg`… |
 
-- Bấm vào từng dòng để tích ☑. Có ô **Lọc** và nút **Chọn tất cả**.
+- Bấm ô ☐ để tích ☑. Có ô **🔍 Tìm nhanh** và nút **Chọn ▾** (chọn tất cả / bỏ chọn).
 
 ### Thẻ "👥 Nhóm Zalo"
 - Bấm **"Lấy danh sách nhóm từ Zalo"**. Chrome sẽ mở Zalo Web (lần đầu cần quét QR), ứng dụng tự đọc các nhóm bạn đang tham gia rồi đóng Chrome.
 - Danh sách được lưu lại. Lần sau chỉ cần bấm lấy lại khi bạn tham gia thêm nhóm mới.
 - Tích chọn các nhóm cần gửi.
 
-Bấm **"Tiếp tục ➜ Bước 2"**.
+Bấm **"Tiếp tục: Soạn tin →"**.
 
 ## 3. Bước 2 – Soạn tin và gửi
 1. **Nội dung tin nhắn**:
-   - Dùng ô **"Chèn trường"** để chèn `{Họ tên}`, `{Sản phẩm}`…
+   - Dùng nút **"{ } Chèn trường ▾"** để chèn `{Họ tên}`, `{Sản phẩm}`…
    - Tin gửi nhóm chỉ dùng được trường `{Tên nhóm}`.
    - Ô **Xem trước** cho phép chọn bất kỳ người nhận nào để xem tin nhắn thật của người đó.
 2. **File PDF** (luôn gửi **sau** tin nhắn):
    - **File PDF chung**: bấm "Thêm file", gửi cho tất cả người nhận, kể cả nhóm.
    - **File PDF riêng**: chọn **thư mục** chứa các file. Chỉ dùng cho khách hàng, không gửi vào nhóm.
 3. **Thời gian nghỉ** giữa 2 lượt gửi: mặc định từ 20 đến 45 giây, ngẫu nhiên.
-4. **Lần đầu, hãy tích "Chạy thử"**: ứng dụng mở từng cuộc trò chuyện và kiểm tra file, nhưng **không gửi**.
+4. **Lần đầu, hãy mở ⚙ Tùy chọn gửi và tích "Chạy thử"**: ứng dụng mở từng cuộc trò chuyện và kiểm tra file, nhưng **không gửi**.
 5. Bấm **"Bắt đầu gửi"**. Bảng xác nhận sẽ cho biết bao nhiêu người sẽ được gửi, bao nhiêu bị bỏ qua và vì sao.
 6. Kết quả được lưu ở thư mục `ket_qua\`, dạng file CSV, mở được bằng Excel.
 

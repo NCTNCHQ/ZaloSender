@@ -269,6 +269,32 @@ def add_placeholder(entry, text):
     return lab
 
 
+def dialog_head(win, title, subtitle=None, icon=None):
+    """Đầu cửa sổ phụ: nền trắng, tiêu đề đậm, dòng phụ mờ."""
+    head = tk.Frame(win, bg=C["surface"])
+    head.pack(fill="x")
+    hin = tk.Frame(head, bg=C["surface"])
+    hin.pack(fill="x", padx=px(20), pady=px(14))
+    tk.Label(hin, text=(icon + "  " if icon else "") + title, bg=C["surface"], fg=C["text"],
+             font=font(13, "bold")).pack(anchor="w")
+    sub = None
+    if subtitle is not None:
+        sub = tk.Label(hin, text=subtitle, bg=C["surface"], fg=C["muted"], font=font(10), justify="left")
+        sub.pack(anchor="w", pady=(px(2), 0))
+    hsep(win)
+    return hin, sub
+
+
+def dialog_foot(win):
+    """Thanh nút dưới cùng của cửa sổ phụ (nền trắng, vạch mảnh phía trên)."""
+    bottom = tk.Frame(win, bg=C["surface"])
+    bottom.pack(side="bottom", fill="x")
+    tk.Frame(bottom, height=1, bg=C["border"]).pack(fill="x")
+    bar = tk.Frame(bottom, bg=C["surface"])
+    bar.pack(fill="x", padx=px(20), pady=px(10))
+    return bar
+
+
 def popup_below(widget, menu):
     menu.tk_popup(widget.winfo_rootx(), widget.winfo_rooty() + widget.winfo_height())
 
@@ -494,7 +520,7 @@ def show_preview(widget, template, row):
     """Hiện tin nhắn trong ô xem trước, tô ĐỎ các chữ thay đổi theo khách (tháng, số tiền...)."""
     widget.config(state="normal")
     widget.delete("1.0", "end")
-    widget.tag_configure("var", foreground="#d0021b", font=("", 10, "bold"))
+    widget.tag_configure("var", foreground="#D0021B", font=font(10, "bold"))
     widget.tag_configure("missing", foreground="#ffffff", background="#d0021b")
     for text, kind in core.render_segments(template or "", row):
         widget.insert("end", text if text or kind != "missing" else "[TRỐNG]", kind or ())
@@ -1056,11 +1082,11 @@ class App(tk.Tk):
         bg = "#FDECEA" if req else "#FFF4CE"
         bar.configure(bg=bg, highlightbackground="#E0B400" if not req else "#C0392B", highlightthickness=1)
         notes = (data.get("notes") or "").strip().splitlines()
-        tk.Label(bar, bg=bg, font=("", 10, "bold"), fg="#C0392B" if req else "#7A5A00",
+        tk.Label(bar, bg=bg, font=font(10, "bold"), fg="#C0392B" if req else "#7A5A00",
                  text=("⛔ BẮT BUỘC cập nhật" if req else "🔔 Có phiên bản mới") + f" v{data['version']}"
                       + (f" — {notes[0][:70]}" if notes else "")).pack(side="left", padx=10, pady=6)
         tk.Button(bar, text="⬇ Cập nhật ngay", bg="#0068FF", fg="#FFFFFF", activebackground="#0050C8",
-                  relief="flat", font=("", 9, "bold"), padx=10, cursor="hand2",
+                  relief="flat", font=font(9, "bold"), padx=px(10), cursor="hand2",
                   command=lambda: self.start_update(data)).pack(side="right", padx=6, pady=4)
         tk.Button(bar, text="Xem có gì mới", relief="flat", bg="#FFFFFF", padx=8, cursor="hand2",
                   command=lambda: messagebox.showinfo(f"Có gì mới trong v{data['version']}",
@@ -1881,8 +1907,8 @@ class ComposeWindow(tk.Toplevel):
         self.title(f"Bước 2: Soạn tin nhắn – {n_c} khách hàng, {n_g} nhóm, {n_f} bạn bè"
                    + (f" (đã gộp {merged} trùng với khách Excel)" if merged else "") + f" – v{APP_VERSION}")
         self.has_friends = n_f > 0
-        h = min(900, self.winfo_screenheight() - 90)  # vừa màn hình laptop
-        w = min(1120, self.winfo_screenwidth() - 30)
+        h = min(px(860), self.winfo_screenheight() - 90)  # vừa màn hình laptop
+        w = min(px(1240), self.winfo_screenwidth() - 30)
         self.geometry(f"{w}x{h}+10+10")
         set_icon(self)
         self.targets, self.cust_cols, self.has_pdf_col = targets, cust_cols, has_pdf_col
@@ -1897,122 +1923,210 @@ class ComposeWindow(tk.Toplevel):
         self.protocol("WM_DELETE_WINDOW", self.on_close)
 
     def _build(self):
-        pad = {"padx": 10, "pady": 3}
         st = core.load_settings()
         small = self.winfo_screenheight() < 900  # laptop 1366x768
-        tpl_h, pv_h = (7, 9) if small else (11, 12)
-        # --- biến chung + nội dung ---
-        top = ttk.Frame(self)
-        top.pack(fill="x", **pad)
-        ttk.Label(top, text="Nội dung tin nhắn:", font=("", 11, "bold")).pack(side="left")
-        ttk.Label(top, text="     Tháng {Tháng}:").pack(side="left")
-        self.month = self.app.month  # dùng chung với Bước 1
-        ttk.Entry(top, textvariable=self.month, width=10).pack(side="left", padx=4)
-        self._mtrace = self.month.trace_add("write", lambda *_: self.update_preview())
-        ttk.Label(top, text="   Đến ngày {Đến ngày}:").pack(side="left")
-        ttk.Entry(top, textvariable=self.app.den_ngay, width=11).pack(side="left", padx=4)
-        self._dtrace = self.app.den_ngay.trace_add("write", lambda *_: self.update_preview())
-
-        ph = ttk.Frame(self)
-        ph.pack(fill="x", padx=10)
-        fields = [MONTH_FIELD, DATE_FIELD, AMOUNT_FIELD] + ([ZALO_FIELD] if lic.is_pro() else []) + \
-                 ([GROUP_FIELD] if self.has_groups else []) + \
-                 ([FRIEND_FIELD] if self.has_friends else []) + \
-                 [c for c in (self.cust_cols if self.has_custs else []) if c != MONTH_FIELD]
-        ttk.Label(ph, text="Chèn trường:").pack(side="left")
-        self.field_cb = ttk.Combobox(ph, state="readonly", values=fields, width=25)
-        self.field_cb.pack(side="left", padx=4)
-        self.field_cb.current(0)
-        ttk.Button(ph, text="Chèn vào tin nhắn", command=self.insert_field).pack(side="left")
-        ttk.Label(ph, text="  (cột có chữ \"tiền\" tự định dạng 5.000.000)", foreground="gray").pack(side="left")
-
-        # v1.8: quản lý mẫu tin nhắn
-        ts = self.app.tstore
-        tb = ttk.Frame(self)
-        tb.pack(fill="x", padx=10, pady=(4, 0))
-        ttk.Label(tb, text="Mẫu tin nhắn:", font=("", 9, "bold")).pack(side="left")
-        self.tpl_cb = ttk.Combobox(tb, state="readonly", width=24)
-        self.tpl_cb.pack(side="left", padx=4)
-        self.tpl_cb.bind("<<ComboboxSelected>>", lambda e: self.choose_template())
         pro = lic.is_pro()
-        # v1.11: Standard cũng CHỌN được giữa các mẫu có sẵn (AONE, AONE – Công nợ); tạo/sửa tên/xóa là PRO
-        for txt, cmd, need_pro in (("➕ Tạo mới", self.tpl_new, True), ("💾 Lưu", self.tpl_save, False),
-                                   ("✏ Đổi tên", self.tpl_rename, True), ("🗑 Xóa", self.tpl_delete, True),
-                                   ("⭐ Đặt mặc định", self.tpl_default, True)):
-            locked = need_pro and not pro
-            ttk.Button(tb, text=("🔒 " + txt.split(" ", 1)[1]) if locked else txt,
-                       command=self.pro_prompt if locked else cmd).pack(side="left", padx=1)
-        self.restore_btn = ttk.Button(ph, command=self.reset_template)   # cùng dòng "Chèn trường" cho đỡ tràn
-        self.restore_btn.pack(side="right")
-        self.dirty_label = ttk.Label(tb, text="", foreground="#c0392b", font=("", 9, "bold"))
-        self.dirty_label.pack(side="left", padx=6)
+        ts = self.app.tstore
+        n = Counter(t["kind"] for t in self.targets)
+        # --- Thanh tiêu đề: bước 2 | số người nhận ---
+        head = tk.Frame(self, bg=C["surface"])
+        head.pack(fill="x")
+        hin = tk.Frame(head, bg=C["surface"])
+        hin.pack(fill="x", padx=px(18), pady=px(10))
+        Stepper(hin, ["Chọn người nhận", "Soạn & gửi"], current=1).pack(side="left")
+        who = "  ·  ".join(f"{v} {k.lower()}" for k, v in (("Khách hàng", n["Khách hàng"]), ("Nhóm", n["Nhóm"]),
+                                                          ("Bạn bè", n["Bạn bè"])) if v)
+        tk.Label(hin, text=f"Gửi cho  {who}", bg=C["surface"], fg=C["text"], font=font(10, "bold")).pack(side="right")
+        hsep(self)
+
+        # --- Thanh hành động (dưới cùng) ---
+        bottom = tk.Frame(self, bg=C["surface"])
+        bottom.pack(side="bottom", fill="x")
+        tk.Frame(bottom, height=1, bg=C["border"]).pack(fill="x")
+        act = tk.Frame(bottom, bg=C["surface"])
+        act.pack(fill="x", padx=px(18), pady=px(9))
+        ttk.Button(act, text="←  Bước 1", style="CardGhost.TButton", command=self.on_close).pack(side="left")
+        self.send_btn = ttk.Button(act, text="Kiểm tra & gửi  →", style="Accent.TButton", command=self.start_sending)
+        self.send_btn.pack(side="right")
+        self.stop_btn = ttk.Button(act, text="■  Dừng", command=self.stop_flag.set, state="disabled")
+        self.stop_btn.pack(side="right", padx=px(8))
+        self.prog_label = tk.Label(act, text=f"0/{len(self.targets)}", bg=C["surface"], fg=C["muted"], font=font(9))
+        self.prog_label.pack(side="right", padx=(px(8), px(4)))
+        self.progress = ttk.Progressbar(act, maximum=len(self.targets), length=px(260))
+        self.progress.pack(side="right")
+
+        body = ttk.Frame(self, padding=(px(18), px(12), px(18), px(10)))
+        body.pack(fill="both", expand=True)
+
+        # --- Tùy chọn gửi (thu gọn) + nhật ký ---
+        low = ttk.Frame(body)
+        low.pack(side="bottom", fill="x", pady=(px(10), 0))
+        self.dmin, self.dmax = tk.IntVar(value=st.get("delay_min", 20)), tk.IntVar(value=st.get("delay_max", 45))
+        self.dry = tk.BooleanVar(value=False)
+        optbar = ttk.Frame(low)
+        optbar.pack(fill="x")
+        self.opt_btn = ttk.Button(optbar, text="⚙  Tùy chọn gửi  ▸", style="Ghost.TButton", command=self.toggle_opts)
+        self.opt_btn.pack(side="left")
+        self.opt_summary = ttk.Label(optbar, text="", style="Muted.TLabel")
+        self.opt_summary.pack(side="left", padx=px(4))
+        self.opt_card, opt = card(low, pad=10)
+        ttk.Label(opt, text="Nghỉ giữa 2 lượt (giây): từ", style="Card.TLabel").pack(side="left")
+        ttk.Spinbox(opt, from_=3, to=600, textvariable=self.dmin, width=5, command=self._opt_summary
+                    ).pack(side="left", padx=px(4))
+        ttk.Label(opt, text="đến", style="Card.TLabel").pack(side="left")
+        ttk.Spinbox(opt, from_=3, to=900, textvariable=self.dmax, width=5, command=self._opt_summary
+                    ).pack(side="left", padx=px(4))
+        ttk.Checkbutton(opt, text="Chạy thử (KHÔNG gửi)", variable=self.dry, style="Card.TCheckbutton",
+                        command=self._opt_summary).pack(side="left", padx=px(16))
+        ttk.Checkbutton(opt, text="Tên phải có trong danh sách nhóm / bạn bè Zalo đã lấy", style="Card.TCheckbutton",
+                        variable=self.app.check_groups,
+                        command=lambda: (self.update_preview(), self._opt_summary())).pack(side="left")
+        for v in (self.dmin, self.dmax):
+            v.trace_add("write", lambda *_: self._opt_summary())
+        self.log_card, logf = card(low, pad=0)
+        self.log_card.pack(fill="x", pady=(px(6), 0))
+        self.log_box = tk.Text(logf, height=3 if small else 5, font=("Consolas", 9), state="disabled", relief="flat",
+                               bd=0, bg=C["surface"], fg="#3A4554", padx=px(10), pady=px(6), highlightthickness=0)
+        self.log_box.pack(fill="both", expand=True)
+        self.log_box.config(state="normal")
+        self.log_box.insert("end", "Nhật ký gửi sẽ hiện ở đây.")
+        self.log_box.config(state="disabled", fg=C["muted"])
+        self._log_empty = True
+
+        cols = ttk.Frame(body)
+        cols.pack(fill="both", expand=True)
+        cols.columnconfigure(0, weight=1, uniform="c")
+        cols.columnconfigure(1, weight=1, uniform="c")
+        cols.rowconfigure(0, weight=1)
+
+        # --- Cột trái: soạn tin ---
+        lo, left = card(cols, pad=12)
+        lo.grid(row=0, column=0, sticky="nsew", padx=(0, px(10)))
+        r1 = ttk.Frame(left, style="Card.TFrame")
+        r1.pack(fill="x")
+        ttk.Label(r1, text="Mẫu tin", style="CardMuted.TLabel").pack(side="left")
+        self.tpl_cb = ttk.Combobox(r1, state="readonly", width=24)
+        self.tpl_cb.pack(side="left", padx=px(8))
+        self.tpl_cb.bind("<<ComboboxSelected>>", lambda e: self.choose_template())
+        ttk.Button(r1, text="💾  Lưu", command=self.tpl_save).pack(side="left")
+        self.tpl_btn = ttk.Button(r1, text="⋯", width=3, style="CardGhost.TButton", command=self.tpl_menu)
+        self.tpl_btn.pack(side="left", padx=px(4))
+        self.restore_btn = ttk.Button(r1, command=self.reset_template)  # nằm trong menu ⋯, không hiện
+        self.dirty_label = ttk.Label(r1, text="", style="Card.TLabel", foreground=C["warn"], font=font(9, "bold"))
+        self.dirty_label.pack(side="left", padx=px(6))
         name = st.get("template_name")
         self.tpl_name = name if name in ts.templates else ts.default
 
-        self.text = tk.Text(self, height=tpl_h, wrap="word", font=("", 10), undo=True)
-        self.text.pack(fill="x", **pad)
+        r2 = ttk.Frame(left, style="Card.TFrame")
+        r2.pack(fill="x", pady=(px(10), px(8)))
+        ttk.Label(r2, text="Tháng", style="CardMuted.TLabel").pack(side="left")
+        self.month = self.app.month  # dùng chung với Bước 1
+        ttk.Entry(r2, textvariable=self.month, width=9, justify="center").pack(side="left", padx=(px(6), px(14)))
+        self._mtrace = self.month.trace_add("write", lambda *_: self.update_preview())
+        ttk.Label(r2, text="Đến ngày", style="CardMuted.TLabel").pack(side="left")
+        ttk.Entry(r2, textvariable=self.app.den_ngay, width=11, justify="center").pack(side="left", padx=px(6))
+        self._dtrace = self.app.den_ngay.trace_add("write", lambda *_: self.update_preview())
+        fields = [MONTH_FIELD, DATE_FIELD, AMOUNT_FIELD] + ([ZALO_FIELD] if pro else []) + \
+                 ([GROUP_FIELD] if self.has_groups else []) + \
+                 ([FRIEND_FIELD] if self.has_friends else []) + \
+                 [c for c in (self.cust_cols if self.has_custs else []) if c != MONTH_FIELD]
+        self.field_cb = ttk.Combobox(r2, state="readonly", values=fields)  # giữ để tương thích, không hiện
+        self.field_cb.current(0)
+        fb = ttk.Button(r2, text="{ }  Chèn trường  ▾")
+        fm = tk.Menu(fb, tearoff=0)
+        for f in fields:
+            fm.add_command(label="{" + f + "}", command=lambda f=f: (self.field_cb.set(f), self.insert_field()))
+        fb.configure(command=lambda: popup_below(fb, fm))
+        fb.pack(side="right")
+
+        tbox = tk.Frame(left, bg=C["surface"], highlightthickness=1, highlightbackground=C["border_strong"],
+                        highlightcolor=C["accent"])
+        tbox.pack(fill="both", expand=True)
+        self.text = tk.Text(tbox, height=8 if small else 12, wrap="word", font=font(10), undo=True, relief="flat",
+                            bd=0, padx=px(10), pady=px(8), highlightthickness=0, fg=C["text"],
+                            insertbackground=C["accent"], spacing1=1, spacing3=1)
+        self.text.pack(fill="both", expand=True)
+        self.text.bind("<FocusIn>", lambda e: tbox.configure(highlightbackground=C["accent"]))
+        self.text.bind("<FocusOut>", lambda e: tbox.configure(highlightbackground=C["border_strong"]))
         working = st.get("template") if name in ts.templates else None  # bản đang soạn dở lần trước
         self.text.insert("1.0", working or ts.get(self.tpl_name))
         self.text.edit_modified(False)
-        self.refresh_tpl_bar()
         self.text.bind("<<Modified>>", self._on_modified)
+        ttk.Label(left, text="Chữ trong {…} thay theo từng người nhận · số tiền tự định dạng 5.000.000",
+                  style="CardMuted.TLabel").pack(anchor="w", pady=(px(6), 0))
 
-        pv = ttk.Frame(self)
-        pv.pack(fill="x", padx=10)
-        ttk.Label(pv, text="Xem trước cho:").pack(side="left")
-        self.preview_cb = ttk.Combobox(pv, state="readonly", width=50,
+        # --- Cột phải: xem trước + file gửi kèm ---
+        ro, right = card(cols, pad=12)
+        ro.grid(row=0, column=1, sticky="nsew")
+        p1 = ttk.Frame(right, style="Card.TFrame")
+        p1.pack(fill="x")
+        ttk.Label(p1, text="Xem trước", style="CardTitle.TLabel").pack(side="left")
+        ttk.Label(p1, text="chữ đỏ = thay đổi theo từng người", style="CardMuted.TLabel").pack(side="right")
+        self.preview_cb = ttk.Combobox(right, state="readonly",
                                        values=[f"{i + 1}. [{t['kind']}] {t['label'] or t['search_name'] or t['raw_phone']}"
                                                for i, t in enumerate(self.targets)])
         self.preview_cb.current(0)
         self.preview_cb.bind("<<ComboboxSelected>>", lambda e: self.update_preview())
-        self.preview_cb.pack(side="left", padx=4)
-        ttk.Label(pv, text="(chữ đỏ = thay đổi theo từng khách)", foreground="#d0021b").pack(side="left")
-        self.preview_pdf = ttk.Label(self, text="", foreground="#0050c8")
-        self.preview_pdf.pack(anchor="w", padx=10)
-        self.preview = tk.Text(self, height=pv_h, wrap="word", font=("", 10), background="#f7f7f7", state="disabled")
-        self.preview.pack(fill="x", **pad)
+        self.preview_cb.pack(fill="x", pady=(px(8), px(6)))
+        self.preview_pdf = ttk.Label(right, text="", style="Card.TLabel", wraplength=px(480))
+        self.preview_pdf.pack(anchor="w", pady=(0, px(6)))
+        pbox = tk.Frame(right, bg=C["subtle"], highlightthickness=1, highlightbackground=C["border"])
+        pbox.pack(fill="both", expand=True)
+        self.preview = tk.Text(pbox, height=8 if small else 12, wrap="word", font=font(10), background=C["subtle"],
+                               state="disabled", relief="flat", bd=0, padx=px(10), pady=px(8), highlightthickness=0,
+                               fg=C["text"], spacing1=1, spacing3=1)
+        self.preview.pack(fill="both", expand=True)
+        att = ttk.Frame(right, style="Card.TFrame")
+        att.pack(fill="x", pady=(px(8), 0))
+        folder = self.app.pdf_dir.get() or "chưa chọn (Bước 1 → Chọn thư mục…)"
+        if len(folder) > 40:
+            folder = "…" + folder[-39:]
+        ttk.Label(att, text=f"📁  {folder}", style="CardMuted.TLabel").pack(side="left")
+        ttk.Button(att, text="–", width=3, style="CardGhost.TButton", command=self.remove_pdf).pack(side="right")
+        ttk.Button(att, text="+  File gửi chung", style="CardGhost.TButton", command=self.add_pdf).pack(side="right")
+        self.pdf_list = tk.Listbox(right, height=1, relief="flat", bd=0, highlightthickness=1,
+                                   highlightbackground=C["border"], bg=C["surface"], fg=C["text"], font=font(9),
+                                   selectbackground=C["accent_soft"], selectforeground=C["text"])
 
-        # --- PDF (thư mục chọn ở Bước 1) ---
-        pdf = ttk.Frame(self)
-        pdf.pack(fill="x", **pad)
-        folder = self.app.pdf_dir.get() or "(chưa chọn — về Bước 1 bấm 'Chọn thư mục PDF')"
-        if len(folder) > 45:
-            folder = "…" + folder[-44:]
-        ttk.Label(pdf, text=f"📁 Thư mục PDF: {folder}", foreground="#0050c8").pack(side="left")
-        ttk.Label(pdf, text="   File PDF chung (không bắt buộc):").pack(side="left")
-        ttk.Button(pdf, text="➕", width=3, command=self.add_pdf).pack(side="left", padx=2)
-        ttk.Button(pdf, text="➖", width=3, command=self.remove_pdf).pack(side="left")
-        self.pdf_list = tk.Listbox(self, height=1)
-        self.pdf_list.pack(fill="x", padx=10)
-
-        # --- tùy chọn ---
-        opt = ttk.Frame(self)
-        opt.pack(fill="x", **pad)
-        ttk.Label(opt, text="Nghỉ giữa 2 lượt (giây): từ").pack(side="left")
-        self.dmin, self.dmax = tk.IntVar(value=st.get("delay_min", 20)), tk.IntVar(value=st.get("delay_max", 45))
-        ttk.Spinbox(opt, from_=3, to=600, textvariable=self.dmin, width=5).pack(side="left", padx=3)
-        ttk.Label(opt, text="đến").pack(side="left")
-        ttk.Spinbox(opt, from_=3, to=900, textvariable=self.dmax, width=5).pack(side="left", padx=3)
-        self.dry = tk.BooleanVar(value=False)
-        ttk.Checkbutton(opt, text="Chạy thử (KHÔNG gửi)", variable=self.dry).pack(side="left", padx=12)
-        ttk.Checkbutton(opt, text="Tên phải có trong danh sách nhóm / bạn bè Zalo đã lấy",
-                        variable=self.app.check_groups, command=self.update_preview).pack(side="left")
-
-        act = ttk.Frame(self)
-        act.pack(fill="x", **pad)
-        self.send_btn = ttk.Button(act, text="🔎 Kiểm tra & gửi", style="Accent.TButton", command=self.start_sending)
-        self.send_btn.pack(side="left")
-        self.stop_btn = ttk.Button(act, text="⏹ Dừng", command=self.stop_flag.set, state="disabled")
-        self.stop_btn.pack(side="left", padx=6)
-        self.progress = ttk.Progressbar(act, maximum=len(self.targets))
-        self.progress.pack(side="left", fill="x", expand=True, padx=10)
-        self.prog_label = ttk.Label(act, text=f"0/{len(self.targets)}")
-        self.prog_label.pack(side="left")
-
-        ttk.Label(self, text="Nhật ký:").pack(anchor="w", padx=10)
-        self.log_box = tk.Text(self, height=4, font=("Consolas", 9), state="disabled")
-        self.log_box.pack(fill="both", expand=True, padx=10, pady=(0, 10))
+        self.refresh_tpl_bar()
+        self._opt_summary()
         self.update_preview()
+
+    # ----- v1.13: menu mẫu tin, tùy chọn gửi -----
+    def tpl_menu(self):
+        pro = lic.is_pro()
+        m = tk.Menu(self, tearoff=0)
+        for txt, cmd, need_pro in (("➕  Tạo mẫu mới từ nội dung đang soạn", self.tpl_new, True),
+                                   ("✏  Đổi tên mẫu", self.tpl_rename, True),
+                                   ("⭐  Đặt làm mẫu mặc định", self.tpl_default, True),
+                                   ("🗑  Xóa mẫu", self.tpl_delete, True)):
+            locked = need_pro and not pro
+            m.add_command(label=txt.split("  ", 1)[1] + "   🔒 PRO" if locked else txt,
+                          command=self.pro_prompt if locked else cmd)
+        m.add_separator()
+        m.add_command(label=f'↺  Khôi phục nội dung đã lưu của "{self.tpl_name}"', command=self.reset_template)
+        popup_below(self.tpl_btn, m)
+
+    def toggle_opts(self):
+        if self.opt_card.winfo_ismapped():
+            self.opt_card.pack_forget()
+            self.opt_btn.configure(text="⚙  Tùy chọn gửi  ▸")
+        else:
+            self.opt_card.pack(fill="x", pady=(px(6), 0), before=self.log_card)
+            self.opt_btn.configure(text="⚙  Tùy chọn gửi  ▾")
+
+    def _opt_summary(self):
+        try:
+            d = f"Nghỉ {int(self.dmin.get())}–{int(self.dmax.get())} giây"
+        except (tk.TclError, ValueError):
+            d = "Nghỉ ? giây"
+        parts = [d, "kiểm tra tên trên Zalo: " + ("bật" if self.app.check_groups.get() else "TẮT")]
+        if self.dry.get():
+            parts.append("CHẠY THỬ (không gửi thật)")
+        self.opt_summary.configure(text="  ·  ".join(parts),
+                                   foreground=C["warn"] if (self.dry.get() or not self.app.check_groups.get())
+                                   else C["muted"])
+        self.send_btn.configure(text=("Chạy thử  →" if self.dry.get() else "Kiểm tra & gửi  →"))
 
     # ----- soạn thảo -----
     def insert_field(self):
@@ -2040,7 +2154,7 @@ class ComposeWindow(tk.Toplevel):
         self.tpl_cb["values"] = [n + ("  ⭐" if n == ts.default else "") for n in ts.names()]
         self.tpl_cb.set(self.tpl_name + ("  ⭐" if self.tpl_name == ts.default else ""))
         self.restore_btn.config(text=f'↺ Khôi phục mẫu "{self.tpl_name}"')
-        self.dirty_label.config(text="✱ có sửa đổi chưa lưu" if self.is_dirty() else "")
+        self.dirty_label.config(text="● chưa lưu" if self.is_dirty() else "")
 
     def _ask_save_if_dirty(self):
         """True = được phép tiếp tục."""
@@ -2137,10 +2251,10 @@ class ComposeWindow(tk.Toplevel):
             txt += f"   📝 Khách này dùng mẫu riêng: {p['t']['tpl_name']}"
         if p["error"]:
             txt += "   ⚠ " + p["error"]
-        self.preview_pdf.config(text=txt, foreground="#c0392b" if p["error"] else "#1e8449")
+        self.preview_pdf.config(text=txt, foreground=C["err"] if p["error"] else C["ok"])
         core.save_settings(template=tpl, template_name=self.tpl_name)  # nhớ bản đang soạn
         if hasattr(self, "dirty_label"):
-            self.dirty_label.config(text="✱ có sửa đổi chưa lưu" if self.is_dirty() else "")
+            self.dirty_label.config(text="● chưa lưu" if self.is_dirty() else "")
 
     def add_pdf(self):
         for p in filedialog.askopenfilenames(parent=self, title="Chọn file PDF / ảnh",
@@ -2148,12 +2262,17 @@ class ComposeWindow(tk.Toplevel):
             if p not in self.shared_pdfs:
                 self.shared_pdfs.append(p)
                 self.pdf_list.insert("end", p)
+        if self.shared_pdfs and not self.pdf_list.winfo_ismapped():
+            self.pdf_list.configure(height=min(3, len(self.shared_pdfs)))
+            self.pdf_list.pack(fill="x", pady=(px(4), 0))
         self.update_preview()
 
     def remove_pdf(self):
         for i in reversed(self.pdf_list.curselection()):
             self.pdf_list.delete(i)
             del self.shared_pdfs[i]
+        if not self.shared_pdfs:
+            self.pdf_list.pack_forget()
         self.update_preview()
 
     # ----- nhật ký / tiến độ -----
@@ -2166,6 +2285,10 @@ class ComposeWindow(tk.Toplevel):
                 kind, val = self.q.get_nowait()
                 if kind == "log":
                     self.log_box.config(state="normal")
+                    if getattr(self, "_log_empty", False):
+                        self.log_box.delete("1.0", "end")
+                        self.log_box.config(fg="#3A4554")
+                        self._log_empty = False
                     self.log_box.insert("end", f"[{datetime.datetime.now():%H:%M:%S}] {val}\n")
                     self.log_box.see("end")
                     self.log_box.config(state="disabled")
@@ -2199,7 +2322,7 @@ class ComposeWindow(tk.Toplevel):
                 it = buf.get(p["key"]) or {}
                 if it.get("status") == core.STATUS_SENT:
                     p["already_sent"] = True
-                    p["error"] = f"Đã gửi lúc {it.get('sent_at', '')} (muốn gửi lại: bấm 'Đặt lại: Chưa gửi' ở Bước 1)"
+                    p["error"] = f"Đã gửi lúc {it.get('sent_at', '')} (muốn gửi lại: Bước 1 → ⋯ → Đặt lại 'Chưa gửi')"
                 else:
                     p["msg"] = it.get("message", p["msg"])  # gửi đúng nội dung trong bộ nhớ đệm
         return plans, unmatched
@@ -2358,7 +2481,7 @@ class GroupMatchWindow(tk.Toplevel):
         super().__init__(app)
         self.app = app
         self.title(f"Ghép khách hàng (Excel) với nhóm / bạn bè Zalo – v{APP_VERSION}")
-        self.geometry(f"{min(1150, self.winfo_screenwidth() - 40)}x{min(680, self.winfo_screenheight() - 90)}+15+10")
+        self.geometry(f"{min(px(1180), self.winfo_screenwidth() - 40)}x{min(px(720), self.winfo_screenheight() - 90)}+15+10")
         set_icon(self)
         items = app.zalo_items()
         self.all_names = [z["name"] for z in items]          # có lặp lại tên trùng
@@ -2366,53 +2489,79 @@ class GroupMatchWindow(tk.Toplevel):
         for z in items:
             self.types.setdefault(core.norm_name(z["name"]), set()).add(z["type"])
         self.uniq_names = list(dict.fromkeys(self.all_names))
-        top = ttk.Frame(self, padding=8)
-        top.pack(fill="x")
-        self.summary = ttk.Label(top, font=("", 10, "bold"))
-        self.summary.pack(side="left")
-        self.only_need = tk.BooleanVar(value=True)
-        ttk.Checkbutton(top, text="Chỉ hiện dòng cần xác nhận", variable=self.only_need,
-                        command=self.reload).pack(side="left", padx=20)
-        ttk.Button(top, text="✔ Xác nhận tất cả GỢI Ý", command=self.confirm_all).pack(side="right")
+        head = tk.Frame(self, bg=C["surface"])
+        head.pack(fill="x")
+        hin = tk.Frame(head, bg=C["surface"])
+        hin.pack(fill="x", padx=px(18), pady=px(12))
+        tk.Label(hin, text="🔗  Ghép khách hàng với nhóm / bạn bè Zalo", bg=C["surface"], fg=C["text"],
+                 font=font(12, "bold")).pack(anchor="w")
+        self.summary = tk.Label(hin, bg=C["surface"], fg=C["muted"], font=font(10))
+        self.summary.pack(anchor="w", pady=(px(2), 0))
+        hsep(self)
+        # thanh dưới: Đóng
+        bottom = tk.Frame(self, bg=C["surface"])
+        bottom.pack(side="bottom", fill="x")
+        tk.Frame(bottom, height=1, bg=C["border"]).pack(fill="x")
+        bin_ = tk.Frame(bottom, bg=C["surface"])
+        bin_.pack(fill="x", padx=px(18), pady=px(9))
+        tk.Label(bin_, text="Lựa chọn được ghi nhớ, lần sau không hỏi lại.", bg=C["surface"], fg=C["muted"],
+                 font=font(9)).pack(side="left")
+        ttk.Button(bin_, text="Xong", style="Accent.TButton", command=self.close).pack(side="right")
 
-        box = ttk.Frame(self, padding=(8, 0))
+        body = ttk.Frame(self, padding=(px(18), px(12), px(18), px(10)))
+        body.pack(fill="both", expand=True)
+        # ô chỉnh cho khách đang chọn (dưới bảng)
+        eo, edit = card(body, pad=12)
+        eo.pack(side="bottom", fill="x", pady=(px(10), 0))
+        self.cur_label = ttk.Label(edit, text="Bấm vào một dòng ở bảng trên để chọn nhóm cho khách đó",
+                                   style="CardTitle.TLabel")
+        self.cur_label.pack(anchor="w")
+        row = ttk.Frame(edit, style="Card.TFrame")
+        row.pack(fill="x", pady=(px(8), px(4)))
+        ttk.Label(row, text="Nhóm / bạn bè", style="CardMuted.TLabel", width=13).pack(side="left")
+        self.combo = ttk.Combobox(row, width=60)
+        self.combo.pack(side="left", fill="x", expand=True, padx=(0, px(8)))
+        add_placeholder(self.combo, "Gõ để tìm…")
+        self.combo.bind("<KeyRelease>", self.on_type)
+        ttk.Button(row, text="↺  Bỏ xác nhận", style="CardGhost.TButton", command=self.forget_current
+                   ).pack(side="right")
+        ttk.Button(row, text="✓  Xác nhận", style="Accent.TButton", command=self.confirm_current
+                   ).pack(side="right", padx=(0, px(6)))
+        prow = ttk.Frame(edit, style="Card.TFrame")  # v1.11: chọn file PDF bằng tay khi không tự ghép được
+        prow.pack(fill="x")
+        ttk.Label(prow, text="File PDF / ảnh", style="CardMuted.TLabel", width=13).pack(side="left")
+        self.pdf_label = ttk.Label(prow, text="—", style="Card.TLabel", foreground=C["accent_dark"])
+        self.pdf_label.pack(side="left")
+        ttk.Button(prow, text="✕  Bỏ file chọn tay", style="CardGhost.TButton", command=self.clear_pdf
+                   ).pack(side="right")
+        ttk.Button(prow, text="📎  Chọn file…", command=self.pick_pdf).pack(side="right", padx=(0, px(6)))
+        ttk.Label(edit, text="[Nhóm] = nhóm Zalo · [Bạn bè] = chat riêng · danh sách xếp theo độ giống tên khách",
+                  style="CardMuted.TLabel").pack(anchor="w", pady=(px(6), 0))
+
+        to, tbl = card(body, pad=10)
+        to.pack(fill="both", expand=True)
+        bar = ttk.Frame(tbl, style="Card.TFrame")
+        bar.pack(fill="x", pady=(0, px(8)))
+        self.only_need = tk.BooleanVar(value=True)
+        ttk.Checkbutton(bar, text="Chỉ hiện dòng cần xử lý", variable=self.only_need, style="Card.TCheckbutton",
+                        command=self.reload).pack(side="left")
+        ttk.Button(bar, text="✓  Xác nhận tất cả gợi ý", command=self.confirm_all).pack(side="right")
+        box = ttk.Frame(tbl, style="Card.TFrame")
         box.pack(fill="both", expand=True)
         cols = ("excel", "zalo", "status", "pdf")
         self.tree = ttk.Treeview(box, columns=cols, show="headings", selectmode="browse")
         for c, t, w in (("excel", "Khách trong Excel", 300), ("zalo", "Nhóm / bạn bè Zalo", 300),
-                        ("status", "Trạng thái", 300), ("pdf", "📎 File PDF / ảnh", 230)):
-            self.tree.heading(c, text=t)
-            self.tree.column(c, width=w, anchor="w")
-        self.tree.tag_configure("ok", foreground="#1e8449")
-        self.tree.tag_configure("need", foreground="#b9770e")
-        self.tree.tag_configure("none", foreground="#c0392b")
+                        ("status", "Trạng thái", 300), ("pdf", "File PDF / ảnh", 230)):
+            self.tree.heading(c, text=t, anchor="w")
+            self.tree.column(c, width=px(w), anchor="w")
+        self.tree.tag_configure("ok", foreground=C["ok"])
+        self.tree.tag_configure("need", foreground=C["warn"])
+        self.tree.tag_configure("none", foreground=C["err"])
         ysb = ttk.Scrollbar(box, orient="vertical", command=self.tree.yview)
         self.tree.configure(yscrollcommand=ysb.set)
         self.tree.pack(side="left", fill="both", expand=True)
         ysb.pack(side="left", fill="y")
         self.tree.bind("<<TreeviewSelect>>", lambda e: self.on_select())
-
-        edit = ttk.LabelFrame(self, text="Chọn nhóm / bạn bè Zalo cho khách đang chọn", padding=8)
-        edit.pack(fill="x", padx=8, pady=8)
-        self.cur_label = ttk.Label(edit, text="(bấm vào một dòng ở bảng trên)", font=("", 10, "bold"))
-        self.cur_label.pack(anchor="w")
-        row = ttk.Frame(edit)
-        row.pack(fill="x", pady=4)
-        ttk.Label(row, text="Nhóm / bạn bè (gõ để tìm):").pack(side="left")
-        self.combo = ttk.Combobox(row, width=60)
-        self.combo.pack(side="left", padx=6)
-        self.combo.bind("<KeyRelease>", self.on_type)
-        ttk.Button(row, text="✔ Xác nhận", command=self.confirm_current).pack(side="left", padx=4)
-        ttk.Button(row, text="↺ Xóa xác nhận", command=self.forget_current).pack(side="left")
-        prow = ttk.Frame(edit)  # v1.11: chọn file PDF bằng tay khi không tự ghép được
-        prow.pack(fill="x", pady=(2, 4))
-        ttk.Label(prow, text="File PDF:").pack(side="left")
-        self.pdf_label = ttk.Label(prow, text="—", foreground="#0050C8")
-        self.pdf_label.pack(side="left", padx=6)
-        ttk.Button(prow, text="📎 Chọn file PDF…", command=self.pick_pdf).pack(side="left", padx=4)
-        ttk.Button(prow, text="✖ Bỏ PDF chọn tay", command=self.clear_pdf).pack(side="left")
-        ttk.Label(edit, text="[Nhóm] = nhóm Zalo, [Bạn bè] = chat riêng với bạn bè. Xếp theo độ giống với tên khách. "
-                             "Lựa chọn được GHI NHỚ — lần sau không hỏi lại.", foreground="gray").pack(anchor="w")
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.reload()
 
@@ -2457,8 +2606,8 @@ class GroupMatchWindow(tk.Toplevel):
             pdf = (", ".join(os.path.basename(f) for f in p["files"]) if p and p["files"] else
                    ("❌ chưa có" if pdf_err else "—")) + (" (chọn tay)" if t.get("pdf_manual") else "")
             self.tree.insert("", "end", iid=str(k), tags=(tag,), values=(self.show_name(t), zalo, st, pdf))
-        self.summary.config(text=f"{len(self.rows)} khách — ✅ đã ghép nhóm: {len(self.rows) - need}   "
-                                 f"⚠ cần xác nhận nhóm: {need}" + (f"   📎 thiếu PDF: {pdf_need}" if pdf_need else ""))
+        self.summary.config(text=f"{len(self.rows)} khách  ·  ✓ đã ghép nhóm: {len(self.rows) - need}  ·  "
+                                 f"! cần xác nhận nhóm: {need}" + (f"  ·  thiếu PDF: {pdf_need}" if pdf_need else ""))
         if select and self.tree.exists(select):
             self.tree.selection_set(select)
             self.tree.see(select)
@@ -2472,7 +2621,7 @@ class GroupMatchWindow(tk.Toplevel):
         if t is None:
             return
         m = t["match"]
-        self.cur_label.config(text=f"Khách: {self.show_name(t)}     →     {self.LABELS[m['status']]} ({m['note']})")
+        self.cur_label.config(text=f"{self.show_name(t)}   →   {self.LABELS[m['status']]} ({m['note']})")
         p = self.rows[i][2]
         self.pdf_label.config(text=(", ".join(os.path.basename(f) for f in p["files"]) if p and p["files"] else "—")
                               + (" (chọn tay)" if t.get("pdf_manual") else ""))
@@ -2481,6 +2630,7 @@ class GroupMatchWindow(tk.Toplevel):
         self.ranked = [self.lab(g) for g in ranked]
         self.combo["values"] = self.ranked
         self.combo.set(self.lab(m["zalo"]) if m["zalo"] else (self.ranked[0] if self.ranked else ""))
+        self.combo._placeholder_update()
 
     def on_type(self, event):
         if event.keysym in ("Up", "Down", "Return", "Escape"):
@@ -2603,24 +2753,26 @@ class UpdateWindow(tk.Toplevel):
         self.title(f"Cập nhật lên v{data['version']}")
         set_icon(self)
         self.transient(app)
-        f = ttk.Frame(self, padding=18)
+        dialog_head(self, f"Cập nhật v{APP_VERSION}  →  v{data['version']}", "Có gì mới trong bản này:", "⬇")
+        b = dialog_foot(self)
+        ttk.Button(b, text="Hủy", command=self.on_cancel).pack(side="right")
+        f = ttk.Frame(self, padding=(px(20), px(12)))
         f.pack(fill="both", expand=True)
-        ttk.Label(f, text=f"Cập nhật v{APP_VERSION}  →  v{data['version']}", font=("", 13, "bold")).pack(anchor="w")
-        notes = tk.Text(f, height=8, width=70, wrap="word", font=("", 10), background="#F7F7F7")
+        outer, inner = card(f, pad=0)
+        outer.pack(fill="x")
+        notes = tk.Text(inner, height=8, width=70, wrap="word", font=font(10), background=C["surface"], relief="flat",
+                        bd=0, padx=px(12), pady=px(8), highlightthickness=0, fg=C["text"])
         notes.insert("1.0", data.get("notes") or "(không có ghi chú)")
         notes.config(state="disabled")
-        notes.pack(fill="x", pady=8)
+        notes.pack(fill="x")
         ttk.Label(f, text="Dữ liệu của bạn (Key PRO, mẫu tin, ghép nhóm, đã gửi...) được GIỮ NGUYÊN. "
                           "Bản cũ được sao lưu, nếu bản mới lỗi sẽ tự quay về.", style="Muted.TLabel",
-                  wraplength=560).pack(anchor="w")
-        self.bar = ttk.Progressbar(f, length=560)
-        self.bar.pack(fill="x", pady=8)
-        self.msg = ttk.Label(f, text="Đang tải bản mới từ GitHub...", font=("", 10, "bold"))
+                  wraplength=px(560)).pack(anchor="w", pady=(px(10), 0))
+        self.bar = ttk.Progressbar(f, length=px(560))
+        self.bar.pack(fill="x", pady=(px(12), px(6)))
+        self.msg = ttk.Label(f, text="Đang tải bản mới từ GitHub...", font=font(10, "bold"))
         self.msg.pack(anchor="w")
         self.cancel = threading.Event()
-        b = ttk.Frame(f)
-        b.pack(fill="x", pady=(10, 0))
-        ttk.Button(b, text="Hủy", command=self.on_cancel).pack(side="right")
         self.protocol("WM_DELETE_WINDOW", self.on_cancel)
         self.grab_set()
         self.app.busy.set()
@@ -2656,12 +2808,12 @@ class UpdateWindow(tk.Toplevel):
     def fail(self, err):
         self.app.busy.clear()
         if self.winfo_exists():
-            self.msg.config(text="❌ " + err, foreground="#c0392b")
+            self.msg.config(text="❌ " + err, foreground=C["err"])
 
     def install(self, zp):
         import updater
         self.msg.config(text="✅ Đã tải và kiểm tra chữ ký. Ứng dụng sẽ đóng để cài bản mới rồi tự mở lại...",
-                        foreground="#1e8449")
+                        foreground=C["ok"])
         self.update()
         try:
             updater.launch_installer(zp, self.data["version"])
@@ -2681,53 +2833,63 @@ class UpgradeWindow(tk.Toplevel):
         self.title("Nâng cấp lên bản PRO")  # cửa sổ tự co giãn theo nội dung (không cắt chữ)
         set_icon(self)
         self.transient(app)
-        f = ttk.Frame(self, padding=18)
-        f.pack(fill="both", expand=True)
         if L.is_pro:
-            ttk.Label(f, text="✅ Bạn đang dùng bản PRO", font=("", 14, "bold"), foreground="#1e8449").pack(anchor="w")
-            ttk.Label(f, text=f"Hạn dùng: {L.expiry_text()}", font=("", 11)).pack(anchor="w", pady=4)
+            dialog_head(self, "Bạn đang dùng bản PRO", f"Hạn dùng: {L.expiry_text()}", "✅")
         else:
-            ttk.Label(f, text="⭐ Nâng cấp lên bản PRO", font=("", 14, "bold")).pack(anchor="w")
-            ttk.Label(f, text="Bản PRO mở khóa thêm:", font=("", 10, "bold")).pack(anchor="w", pady=(8, 2))
+            hin, _ = dialog_head(self, "Nâng cấp lên bản PRO", "Bản PRO mở khóa thêm:", "⭐")
             for feat in lic.PRO_FEATURES:
-                ttk.Label(f, text="   • " + feat).pack(anchor="w")
-        mf = ttk.LabelFrame(f, text="Bước 1: Gửi Mã máy này cho nhà cung cấp để nhận Key", padding=10)
-        mf.pack(fill="x", pady=(14, 8))
+                tk.Label(hin, text="✓  " + feat, bg=C["surface"], fg=C["text"], font=font(10)).pack(anchor="w")
+        bot = dialog_foot(self)
+        ttk.Button(bot, text="Đóng", command=self.destroy).pack(side="right")
+        tk.Label(bot, text=f"Tác giả {AUTHOR} · {AUTHOR_EMAIL}", bg=C["surface"], fg=C["muted"],
+                 font=font(9)).pack(side="left")
+        f = ttk.Frame(self, padding=(px(20), px(14)))
+        f.pack(fill="both", expand=True)
+        mo, mf = card(f, pad=14)
+        mo.pack(fill="x")
+        ttk.Label(mf, text="Bước 1 · Gửi Mã máy này cho tác giả để nhận Key", style="CardMuted.TLabel").pack(anchor="w")
+        mr = ttk.Frame(mf, style="Card.TFrame")
+        mr.pack(fill="x", pady=(px(6), 0))
         self.code = lic.machine_code()
-        ttk.Label(mf, text=self.code, font=("Consolas", 16, "bold"), foreground="#0050C8").pack(side="left")
-        ttk.Button(mf, text="📋 Sao chép mã máy", command=self.copy_code).pack(side="left", padx=14)
-        ttk.Button(mf, text="✉ Gửi email xin Key", command=lambda: open_mail(
+        ttk.Label(mr, text=self.code, style="Card.TLabel", font=("Consolas", 16, "bold"),
+                  foreground=C["accent_dark"]).pack(side="left")
+        ttk.Button(mr, text="✉  Gửi email xin Key", command=lambda: open_mail(
             f"Xin Key PRO – Gửi tin Zalo – Mã máy {self.code}",
             f"Xin chào anh Trung,\n\nTôi muốn nâng cấp bản PRO.\nMã máy: {self.code}\nTên / đơn vị: \n"
-            f"Thời hạn mong muốn: \n")).pack(side="left")
-        ttk.Label(f, text=f"Gửi Mã máy cho tác giả {AUTHOR}: {AUTHOR_EMAIL}", style="Muted.TLabel").pack(
-            anchor="w", before=mf, pady=(10, 0))
-        kf = ttk.LabelFrame(f, text="Bước 2: Dán Key nhận được vào đây rồi bấm Kích hoạt", padding=10)
-        kf.pack(fill="x")
-        self.key = tk.Text(kf, height=4, font=("Consolas", 10), wrap="char")
+            f"Thời hạn mong muốn: \n")).pack(side="right")
+        ttk.Button(mr, text="📋  Sao chép", command=self.copy_code).pack(side="right", padx=px(6))
+        ko, kf = card(f, pad=14)
+        ko.pack(fill="x", pady=(px(10), 0))
+        ttk.Label(kf, text="Bước 2 · Dán Key nhận được vào đây rồi bấm Kích hoạt", style="CardMuted.TLabel"
+                  ).pack(anchor="w")
+        kbox = tk.Frame(kf, bg=C["surface"], highlightthickness=1, highlightbackground=C["border_strong"])
+        kbox.pack(fill="x", pady=(px(6), 0))
+        self.key = tk.Text(kbox, height=4, font=("Consolas", 10), wrap="char", relief="flat", bd=0,
+                           padx=px(8), pady=px(6), highlightthickness=0)
         self.key.pack(fill="x")
-        row = ttk.Frame(kf)
-        row.pack(fill="x", pady=(8, 0))
-        ttk.Button(row, text="🔑 Kích hoạt", style="Accent.TButton", command=self.activate).pack(side="left")
+        row = ttk.Frame(kf, style="Card.TFrame")
+        row.pack(fill="x", pady=(px(10), 0))
+        ttk.Button(row, text="🔑  Kích hoạt", style="Accent.TButton", command=self.activate).pack(side="left")
         if L.is_pro:
-            ttk.Button(row, text="Hủy kích hoạt (về Standard)", command=self.deactivate).pack(side="right")
-        self.msg = ttk.Label(f, text="", font=("", 10, "bold"), wraplength=660)
-        self.msg.pack(anchor="w", pady=8)
+            ttk.Button(row, text="Hủy kích hoạt (về Standard)", style="CardGhost.TButton",
+                       command=self.deactivate).pack(side="right")
+        self.msg = ttk.Label(f, text="", font=font(10, "bold"), wraplength=px(660))
+        self.msg.pack(anchor="w", pady=(px(10), 0))
         self.grab_set()
 
     def copy_code(self):
         self.clipboard_clear()
         self.clipboard_append(self.code)
-        self.msg.config(text="📋 Đã sao chép mã máy. Hãy gửi mã này cho nhà cung cấp.", foreground="#1e8449")
+        self.msg.config(text="📋 Đã sao chép mã máy. Hãy gửi mã này cho tác giả.", foreground=C["ok"])
 
     def activate(self):
         key = self.key.get("1.0", "end").strip()
         if not key:
-            self.msg.config(text="Hãy dán Key vào ô trên.", foreground="#c0392b")
+            self.msg.config(text="Hãy dán Key vào ô trên.", foreground=C["err"])
             return
         info = lic.get().activate(key)
         if not info["ok"]:
-            self.msg.config(text="❌ " + info["reason"], foreground="#c0392b")
+            self.msg.config(text="❌ " + info["reason"], foreground=C["err"])
             return
         update_desktop_icon(True)
         self.app.apply_license_ui()  # nút vàng biến mất ngay, tiêu đề + icon đổi sang PRO
@@ -2790,53 +2952,47 @@ class AboutWindow(tk.Toplevel):
         self.title("Giới thiệu")
         set_icon(self)
         self.transient(app)
-        f = ttk.Frame(self, padding=18)
-        f.pack(fill="both", expand=True)
-        try:
-            self._img = tk.PhotoImage(file=os.path.join(BASE_DIR, "icon_pro.png" if L.is_pro else "icon.png")) \
-                .subsample(3, 3)
-            ttk.Label(f, image=self._img).pack(side="top", anchor="w")
-        except Exception:
-            pass
-        ttk.Label(f, text=APP_NAME, font=("", 14, "bold")).pack(anchor="w", pady=(6, 0))
-        ttk.Label(f, text=f"Bản {L.edition} — phiên bản v{APP_VERSION}", font=("", 11, "bold"),
-                  foreground="#B8860B" if L.is_pro else "#0050C8").pack(anchor="w")
-        if L.is_pro:
-            ttk.Label(f, text=f"Hạn dùng PRO: {L.expiry_text()}").pack(anchor="w")
-        ttk.Label(f, text=f"Mã máy: {lic.machine_code()}", font=("Consolas", 10)).pack(anchor="w", pady=(2, 10))
-        ttk.Label(f, text="Chức năng bản PRO:", font=("", 10, "bold")).pack(anchor="w")
-        for feat in lic.PRO_FEATURES:
-            ttk.Label(f, text=("   ✅ " if L.is_pro else "   🔒 ") + feat).pack(anchor="w")
-        ttk.Label(f, text="Lịch sử thay đổi: xem file NHAT_KY_PHIEN_BAN.md trong thư mục ứng dụng.",
-                  style="Muted.TLabel").pack(anchor="w", pady=(12, 0))
-        ttk.Label(f, text=f"Dữ liệu (Key, mẫu tin, ghép nhóm, đã gửi, báo cáo, đăng nhập Zalo) lưu tại:\n{datadir.DATA_DIR}",
-                  style="Muted.TLabel").pack(anchor="w", pady=(4, 0))
-        # v1.10: thông tin tác giả
-        au = ttk.LabelFrame(f, text="Tác giả & hỗ trợ", padding=10)
-        au.pack(fill="x", pady=(12, 0))
-        ttk.Label(au, text=f"👤 Tác giả:  {AUTHOR}", font=("", 10, "bold")).pack(anchor="w")
-        er = ttk.Frame(au)
-        er.pack(fill="x", pady=(4, 0))
-        ttk.Label(er, text=f"✉ Liên hệ:  {AUTHOR_EMAIL}", font=("", 10)).pack(side="left")
-        ttk.Button(er, text="📋 Sao chép email", command=self.copy_email).pack(side="left", padx=(12, 4))
-        ttk.Button(er, text="✉ Gửi email hỗ trợ", command=lambda: open_mail(
-            f"Hỗ trợ Gửi tin Zalo – {L.edition} v{APP_VERSION} – Mã máy {lic.machine_code()}",
-            "Xin chào anh Trung,\n\nTôi cần hỗ trợ: ")).pack(side="left")
-        self.copied = ttk.Label(au, text="", foreground="#1e8449")
-        self.copied.pack(anchor="w")
-        ttk.Label(au, text=f"© {datetime.date.today().year} {AUTHOR}", style="Muted.TLabel").pack(anchor="w")
-        b = ttk.Frame(f)
-        b.pack(fill="x", pady=12)
+        hin, _ = dialog_head(self, APP_NAME, f"Bản {L.edition} · phiên bản v{APP_VERSION}"
+                             + (f" · PRO {L.expiry_text()}" if L.is_pro else ""))
+        bot = dialog_foot(self)
+        ttk.Button(bot, text="Đóng", command=self.destroy).pack(side="right")
         if not L.is_pro:
-            ttk.Button(b, text="⭐ Nâng cấp PRO", style="Pro.TButton",
+            ttk.Button(bot, text="⭐  Nâng cấp PRO", style="Pro.TButton",
                        command=lambda: (self.destroy(), UpgradeWindow(app))).pack(side="left")
         else:
-            ttk.Button(b, text="🔑 Gia hạn / Quản lý Key",
+            ttk.Button(bot, text="🔑  Gia hạn / Quản lý Key",
                        command=lambda: (self.destroy(), UpgradeWindow(app))).pack(side="left")
-        ttk.Button(b, text="📂 Mở thư mục dữ liệu", command=self.open_data).pack(side="left", padx=8)
-        ttk.Button(b, text="🔄 Kiểm tra cập nhật",
-                   command=lambda: app.check_update(silent=False, parent=self)).pack(side="left")
-        ttk.Button(b, text="Đóng", command=self.destroy).pack(side="right")
+        ttk.Button(bot, text="🔄  Kiểm tra cập nhật",
+                   command=lambda: app.check_update(silent=False, parent=self)).pack(side="left", padx=px(8))
+        ttk.Button(bot, text="📂  Thư mục dữ liệu", command=self.open_data).pack(side="left")
+        f = ttk.Frame(self, padding=(px(20), px(14)))
+        f.pack(fill="both", expand=True)
+        # tác giả & hỗ trợ
+        ao, au = card(f, pad=14)
+        ao.pack(fill="x")
+        ttk.Label(au, text="Tác giả & hỗ trợ", style="CardMuted.TLabel").pack(anchor="w")
+        ttk.Label(au, text=AUTHOR, style="CardTitle.TLabel", font=font(12, "bold")).pack(anchor="w", pady=(px(4), 0))
+        er = ttk.Frame(au, style="Card.TFrame")
+        er.pack(fill="x", pady=(px(4), 0))
+        ttk.Label(er, text=f"✉  {AUTHOR_EMAIL}", style="Card.TLabel").pack(side="left")
+        ttk.Button(er, text="Gửi email hỗ trợ", style="Accent.TButton", command=lambda: open_mail(
+            f"Hỗ trợ Gửi tin Zalo – {L.edition} v{APP_VERSION} – Mã máy {lic.machine_code()}",
+            "Xin chào anh Trung,\n\nTôi cần hỗ trợ: ")).pack(side="right")
+        ttk.Button(er, text="📋  Sao chép email", command=self.copy_email).pack(side="right", padx=px(6))
+        self.copied = ttk.Label(au, text="", style="Card.TLabel", foreground=C["ok"])
+        self.copied.pack(anchor="w")
+        # thông tin máy & chức năng
+        io, inf = card(f, pad=14)
+        io.pack(fill="x", pady=(px(10), 0))
+        ttk.Label(inf, text=f"Mã máy:  {lic.machine_code()}", style="Card.TLabel", font=("Consolas", 10)
+                  ).pack(anchor="w")
+        ttk.Label(inf, text="Chức năng bản PRO", style="CardMuted.TLabel").pack(anchor="w", pady=(px(10), px(2)))
+        for feat in lic.PRO_FEATURES:
+            ttk.Label(inf, text=("✓  " if L.is_pro else "🔒  ") + feat, style="Card.TLabel").pack(anchor="w")
+        ttk.Label(f, text=f"Dữ liệu (Key, mẫu tin, ghép nhóm, đã gửi, báo cáo, đăng nhập Zalo) lưu tại: {datadir.DATA_DIR}",
+                  style="Muted.TLabel", wraplength=px(620)).pack(anchor="w", pady=(px(10), 0))
+        ttk.Label(f, text=f"Lịch sử thay đổi: NHAT_KY_PHIEN_BAN.md  ·  © {datetime.date.today().year} {AUTHOR}",
+                  style="Muted.TLabel").pack(anchor="w", pady=(px(2), 0))
 
 
 class PrecheckWindow(tk.Toplevel):
@@ -2845,8 +3001,8 @@ class PrecheckWindow(tk.Toplevel):
     def __init__(self, parent, plans, unmatched, dry, on_ok):
         super().__init__(parent)
         self.title(f"Kiểm tra trước khi gửi – v{APP_VERSION}")
-        w = min(1250, self.winfo_screenwidth() - 40)
-        self.geometry(f"{w}x{min(620, self.winfo_screenheight() - 90)}+10+10")
+        w = min(px(1250), self.winfo_screenwidth() - 40)
+        self.geometry(f"{w}x{min(px(640), self.winfo_screenheight() - 90)}+10+10")
         set_icon(self)
         self.transient(parent)
         self.on_ok = on_ok
@@ -2854,32 +3010,46 @@ class PrecheckWindow(tk.Toplevel):
         n_sent = sum(1 for p in plans if p.get("already_sent"))
         n_pdf = sum(len(p["files"]) for p in ready)
 
-        head = ttk.Frame(self, padding=10)
-        head.pack(fill="x")
-        mode = "CHẠY THỬ (không gửi)" if dry else "GỬI THẬT"
-        ttk.Label(head, text=f"Chế độ: {mode}", font=("", 11, "bold"),
-                  foreground="#0050c8" if dry else "#c0392b").pack(anchor="w")
-        ttk.Label(head, text=f"✅ Sẵn sàng gửi: {len(ready)} người nhận (kèm {n_pdf} file PDF)      "
-                             f"⏭ Đã gửi trước đó: {n_sent}      "
-                             f"❌ Bỏ qua do lỗi: {len(plans) - len(ready) - n_sent}",
-                  font=("", 10, "bold")).pack(anchor="w", pady=2)
+        hin, _ = dialog_head(self, "Kiểm tra lần cuối trước khi gửi")
+        row = tk.Frame(hin, bg=C["surface"])
+        row.pack(anchor="w", pady=(px(8), 0))
+        mode = Chip(row, "accent" if dry else "err")
+        mode.configure(text="CHẠY THỬ — không gửi thật" if dry else "GỬI THẬT")
+        mode.set_active(True)
+        mode.pack(side="left", padx=(0, px(10)))
+        for tone, txt in (("ok", f"✓ Sẵn sàng  {len(ready)}  (kèm {n_pdf} file)"), ("neutral", f"Đã gửi trước đó  {n_sent}"),
+                          ("err", f"✕ Bỏ qua do lỗi  {len(plans) - len(ready) - n_sent}")):
+            Chip(row, tone).configure(text=txt)
+            row.winfo_children()[-1].pack(side="left", padx=(0, px(6)))
         if unmatched:
             more = f" … và {len(unmatched) - 8} file khác" if len(unmatched) > 8 else ""
-            ttk.Label(head, foreground="#b9770e", wraplength=1000,
-                      text=f"⚠ {len(unmatched)} file PDF trong thư mục không khớp với người nhận nào (có thể đặt sai tên, "
-                           f"hoặc khách này không được chọn): " + ", ".join(unmatched[:8]) + more).pack(anchor="w")
+            tk.Label(hin, bg=C["surface"], fg=C["warn"], wraplength=px(1000), justify="left", font=font(9),
+                     text=f"⚠ {len(unmatched)} file PDF trong thư mục không khớp với người nhận nào (có thể đặt sai tên, "
+                          f"hoặc khách này không được chọn): " + ", ".join(unmatched[:8]) + more
+                     ).pack(anchor="w", pady=(px(8), 0))
+        bot = dialog_foot(self)
+        b = ttk.Button(bot, text=f"{'Bắt đầu chạy thử' if dry else 'Bắt đầu gửi'}  ({len(ready)})  →",
+                       style="Accent.TButton", command=self.ok)
+        b.pack(side="right")
+        ttk.Button(bot, text="Quay lại sửa", command=self.destroy).pack(side="right", padx=px(8))
+        tk.Label(bot, text="Dòng lỗi được xếp lên đầu. Người nhận có lỗi sẽ được bỏ qua, không gửi.",
+                 bg=C["surface"], fg=C["muted"], font=font(9)).pack(side="left")
+        if not ready:
+            b.config(state="disabled")
 
-        box = ttk.Frame(self, padding=(10, 0))
-        box.pack(fill="both", expand=True)
+        wrap = ttk.Frame(self, padding=(px(20), px(12)))
+        wrap.pack(fill="both", expand=True)
+        outer, box = card(wrap, pad=8)
+        outer.pack(fill="both", expand=True)
         cols = ("stt", "who", "zalo", "pdf", "data", "status")
         tree = ttk.Treeview(box, columns=cols, show="headings")
-        for c, t, w in (("stt", "#", 35), ("who", "Người nhận", 210), ("zalo", "Nhóm Zalo", 95),
-                        ("pdf", "File PDF", 210), ("data", "Dữ liệu trong tin", 140), ("status", "Trạng thái", 480)):
-            tree.heading(c, text=t)
-            tree.column(c, width=w, minwidth=w // 2, anchor="w", stretch=(c == "status"))
-        tree.tag_configure("bad", foreground="#c0392b")
-        tree.tag_configure("ok", foreground="#1e8449")
-        tree.tag_configure("sent", foreground="#7f8c8d")
+        for c, t, w in (("stt", "#", 35), ("who", "Người nhận", 230), ("zalo", "Nhóm Zalo", 200),
+                        ("pdf", "File PDF", 190), ("data", "Dữ liệu trong tin", 150), ("status", "Trạng thái", 420)):
+            tree.heading(c, text=t, anchor="w")
+            tree.column(c, width=px(w), minwidth=px(w) // 2, anchor="w", stretch=(c == "status"))
+        tree.tag_configure("bad", foreground=C["err"])
+        tree.tag_configure("ok", foreground=C["ok"])
+        tree.tag_configure("sent", foreground=C["muted"])
         # dòng lỗi lên trước để dễ thấy
         order = lambda x: (0 if x[1]["error"] and not x[1].get("already_sent") else 2 if x[1].get("already_sent") else 1)
         for i, p in sorted(enumerate(plans, 1), key=order):
@@ -2895,15 +3065,6 @@ class PrecheckWindow(tk.Toplevel):
         tree.configure(yscrollcommand=ysb.set)
         tree.pack(side="left", fill="both", expand=True)
         ysb.pack(side="left", fill="y")
-
-        bot = ttk.Frame(self, padding=10)
-        bot.pack(fill="x")
-        ttk.Button(bot, text="Hủy (quay lại sửa)", command=self.destroy).pack(side="right")
-        b = ttk.Button(bot, text=f"🚀 Bắt đầu {'chạy thử' if dry else 'gửi'} ({len(ready)})", style="Accent.TButton",
-                       command=self.ok)
-        b.pack(side="right", padx=8)
-        if not ready:
-            b.config(state="disabled")
         self.grab_set()
 
     def ok(self):
