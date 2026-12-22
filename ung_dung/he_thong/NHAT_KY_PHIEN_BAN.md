@@ -6,6 +6,13 @@ Từ v1.9, ứng dụng có **2 bản**:
 
 Mỗi thay đổi được ghi rõ thuộc **[Cả 2 bản]**, **[Standard]** hay **[PRO]**.
 
+## v1.15.1 — 22/12/2026
+**[Cả 2 bản] Sửa lỗi: biểu tượng trên Desktop vẫn là hình cũ sau khi cập nhật v1.15**
+- Nguyên nhân: Windows nhớ hình biểu tượng theo đường dẫn file; v1.15 thay nội dung `icon.ico` nhưng giữ nguyên đường dẫn nên Windows vẫn lấy hình cũ trong bộ nhớ đệm.
+- Nay lối tắt Desktop dùng file biểu tượng **có số phiên bản** (`%APPDATA%\ZaloSender\bieu_tuong_desktop\icon_1.15.ico`, bản PRO `icon_pro_1.15.ico`) → đường dẫn mới, Windows buộc đọc hình mới.
+- Sau khi tạo lại lối tắt, ứng dụng **báo Windows làm mới biểu tượng ngay** (không cần khởi động lại).
+- Chỉ đánh dấu "đã làm" khi tạo lối tắt **thành công**; lỗi thì lần mở sau tự thử lại. Áp dụng cả khi kích hoạt / hủy PRO.
+
 ## v1.15 — 22/12/2026
 **[Cả 2 bản] Biểu tượng mới, sang và đồng bộ hơn**
 - **Biểu tượng ứng dụng mới** (Desktop, thanh tác vụ, góc cửa sổ): ô vuông bo tròn kiểu iOS, nền chuyển màu xanh Zalo → tím, máy bay giấy trắng, ánh kính và bóng đổ mềm; đủ cỡ 16–256 px. **Bản PRO** có huy hiệu ngôi sao vàng ánh kim ở góc.

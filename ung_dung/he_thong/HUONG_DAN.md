@@ -1,4 +1,4 @@
-# Hướng dẫn: Gửi tin nhắn Zalo tự động – v1.15
+# Hướng dẫn: Gửi tin nhắn Zalo tự động – v1.15.1
 
 > Bản dễ đọc có hình minh họa: mở file **`HUONG DAN SU DUNG.html`** ở thư mục cài.
 

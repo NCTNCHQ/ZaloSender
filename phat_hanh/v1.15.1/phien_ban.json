@@ -1,0 +1,13 @@
+{
+ "data": {
+  "version": "1.15.1",
+  "file": "ZaloSender_v1.15.1.zip",
+  "size": 854668,
+  "sha256": "533f8551e7f3fbc2393d80e2fd5baac88dcbda39a9bb1fae85cd7d3d747306ad",
+  "url": "https://github.com/NCTNCHQ/ZaloSender/releases/download/v1.15.1/ZaloSender_v1.15.1.zip",
+  "notes": "• Sửa lỗi biểu tượng trên Desktop vẫn là hình cũ sau khi cập nhật: ứng dụng tự đổi sang biểu tượng mới và báo Windows làm mới ngay.",
+  "required": false,
+  "date": "22/12/2026"
+ },
+ "sig": "t7UEKMTulOW93PmG5HAW3pwQtizJdyqAI/9tO89rOYGkHwBH6UttXTIgwXdaIiklgV2YbRnH/jQH8pyH52cTCw=="
+}

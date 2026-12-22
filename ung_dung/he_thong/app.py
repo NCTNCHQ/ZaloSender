@@ -307,6 +307,9 @@ def make_button_style(st, style, kind, bg, master):
 
 def apply_glass(root, st):
     import kinh
+    kinh._CACHE.clear()  # ảnh của cửa sổ gốc cũ (nếu có) không dùng lại được
+    _ICON_CACHE.clear()
+    _SPRITES.clear()
     m = root
     bg, sf = C["bg"], C["surface"]
     # thẻ kính: trắng, bo 14, viền sáng, bóng đổ mềm phía dưới
@@ -1411,18 +1414,15 @@ class App(tk.Tk):
         self.after(3000, lambda: self.check_update(silent=True))
 
     def _refresh_desktop_icon(self):
-        """v1.15: biểu tượng ứng dụng mới -> làm mới biểu tượng Desktop 1 lần sau khi cập nhật (chạy nền)."""
-        if not sys.platform.startswith("win") or core.load_settings().get("icon_set") == "1.15":
+        """v1.15 / v1.15.1: biểu tượng ứng dụng mới -> làm mới lối tắt Desktop (chạy nền).
+        Chỉ đánh dấu xong khi tạo lối tắt THÀNH CÔNG; lỗi thì lần mở sau thử lại."""
+        want = f"{ICON_REV}-{'pro' if lic.is_pro() else 'std'}"
+        if not sys.platform.startswith("win") or core.load_settings().get("icon_set") == want:
             return
-        core.save_settings(icon_set="1.15")
 
         def work():
-            update_desktop_icon(lic.is_pro())
-            try:  # nhắc Windows làm mới bộ nhớ đệm biểu tượng
-                subprocess.run(["ie4uinit.exe", "-show"], creationflags=0x08000000, timeout=20,
-                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            except Exception:
-                pass
+            if update_desktop_icon(lic.is_pro()):
+                self.q.put(("icon_ok", want))
         threading.Thread(target=work, daemon=True).start()
 
     # ================= v1.10: CẬP NHẬT QUA GITHUB =================
@@ -2317,6 +2317,9 @@ class App(tk.Tk):
                 kind, val = self.q.get_nowait()
                 if kind == "update":
                     self._on_update_result(*val[1:])
+                    continue
+                if kind == "icon_ok":  # v1.15.1: đã làm mới biểu tượng Desktop
+                    core.save_settings(icon_set=val)
                     continue
                 tab = {"nhom": self.group_tab, "ban": self.friend_tab}[val[0]]
                 if kind == "list_status":
@@ -3215,17 +3218,49 @@ def restart_app():
     return subprocess.Popen([exe, os.path.join(BASE_DIR, "app.py")], cwd=BASE_DIR)
 
 
+ICON_REV = "1.15"  # đổi số này mỗi khi vẽ lại biểu tượng ứng dụng -> đường dẫn mới, Windows phải đọc hình mới
+
+
+def desktop_icon_file(pro):
+    """v1.15.1: chép icon sang tên CÓ SỐ PHIÊN BẢN trong thư mục dữ liệu (đường dẫn mới -> Windows không dùng hình
+    cũ trong bộ nhớ đệm). Trả về đường dẫn file .ico dùng cho lối tắt Desktop."""
+    import shutil
+    src = os.path.join(BASE_DIR, "icon_pro.ico" if pro else "icon.ico")
+    folder = datadir.path("bieu_tuong_desktop")
+    os.makedirs(folder, exist_ok=True)
+    dst = os.path.join(folder, f"{'icon_pro' if pro else 'icon'}_{ICON_REV}.ico")
+    if not os.path.isfile(dst) or os.path.getsize(dst) != os.path.getsize(src):
+        shutil.copyfile(src, dst)
+    return dst
+
+
+def notify_shell_icons():
+    """Báo Windows làm mới biểu tượng (SHChangeNotify SHCNE_ASSOCCHANGED) — Desktop đổi hình ngay."""
+    try:
+        import ctypes
+        ctypes.windll.shell32.SHChangeNotify(0x08000000, 0x0000, None, None)
+    except Exception:
+        pass
+    try:
+        subprocess.run(["ie4uinit.exe", "-show"], creationflags=0x08000000, timeout=20,
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
+
+
 def update_desktop_icon(pro):
-    """Đổi icon của biểu tượng 'Gửi tin Zalo' trên Desktop (chỉ Windows, lỗi thì bỏ qua)."""
+    """Đổi icon của biểu tượng 'Gửi tin Zalo' trên Desktop (chỉ Windows). Trả về True nếu tạo lối tắt thành công."""
     if not sys.platform.startswith("win"):
-        return
+        return False
     try:
         import cai_dat
         pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
-        cai_dat.create_shortcut(pyw if os.path.isfile(pyw) else sys.executable,
-                                icon=os.path.join(BASE_DIR, "icon_pro.ico" if pro else "icon.ico"))
+        ok, _ = cai_dat.create_shortcut(pyw if os.path.isfile(pyw) else sys.executable, icon=desktop_icon_file(pro))
     except Exception:
-        pass
+        ok = False
+    if ok:
+        notify_shell_icons()
+    return bool(ok)
 
 
 def open_mail(subject, body=""):
