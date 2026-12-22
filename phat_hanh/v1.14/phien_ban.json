@@ -1,0 +1,13 @@
+{
+ "data": {
+  "version": "1.14",
+  "file": "ZaloSender_v1.14.zip",
+  "size": 474795,
+  "sha256": "42dafc3865c791f1183ba6f9521fc69761e621386b891e6ead9bc778ccb43217",
+  "url": "https://github.com/NCTNCHQ/ZaloSender/releases/download/v1.14/ZaloSender_v1.14.zip",
+  "notes": "• Giao diện mới \"kính mềm\": bo góc tròn, bóng đổ mềm, nút viên thuốc, thanh thẻ trượt kiểu iOS, dải tiêu đề chuyển màu.\n• Màn hình chào khi chưa có file: 3 bước Chọn file Excel → Chọn thư mục PDF → Ghép Zalo & gửi.\n• Màn hình lớn chữ to và thoáng hơn; laptop tự thu gọn cho vừa.\n• Đầy đủ chức năng như cũ, các chốt an toàn khi gửi giữ nguyên.",
+  "required": false,
+  "date": "22/12/2026"
+ },
+ "sig": "9xoRrF5Uok9vfft6kldkVk41rflvC5r5Zt9cXUVURtfydUxMTNrKbUfWIUP8f+pCulKaAlF+j0DWmT0MZSMHAA=="
+}
