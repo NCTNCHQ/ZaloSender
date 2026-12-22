@@ -1,0 +1,13 @@
+{
+ "data": {
+  "version": "1.15",
+  "file": "ZaloSender_v1.15.zip",
+  "size": 853688,
+  "sha256": "516b0c8192be00d9ca608d9a419261e30496b76c5c369ef14f203c1b47222044",
+  "url": "https://github.com/NCTNCHQ/ZaloSender/releases/download/v1.15/ZaloSender_v1.15.zip",
+  "notes": "• Biểu tượng ứng dụng mới: nền xanh tím, máy bay giấy trắng, có ánh kính. Bản PRO có huy hiệu ngôi sao vàng.\n• Các nút trong ứng dụng dùng bộ biểu tượng nét mảnh đồng bộ, rõ nét thay cho emoji.\n• Biểu tượng trên Desktop tự làm mới sau khi cập nhật (nếu vẫn hiện hình cũ, khởi động lại máy).",
+  "required": false,
+  "date": "22/12/2026"
+ },
+ "sig": "z22TV8ypT7wQe6xxTmELejdQZUcgXVlU/r8jHJllPzo0eewn6PiixHclhVw3dVnohjLGauYbWAG4+e2BYuO3Cg=="
+}
